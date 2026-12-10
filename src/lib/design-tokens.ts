@@ -1,0 +1,26 @@
+export const COLORS = {
+  pageBg: '#F6F9F7',
+  cardBg: '#FFFFFF',
+  border: '#E5ECE8',
+  textPrimary: '#1C2B26',
+  textSecondary: '#5F6F68',
+  primary: '#087F5B',
+  primaryHover: '#066B4C',
+  brandMint: '#34C79A',
+  tints: {
+    mint: '#E3F6EE',
+    sky: '#E0F1FF',
+    butter: '#FFF6DC',
+    peach: '#FFE9DE',
+  },
+  status: {
+    available: { bg: '#E3F6EE', text: '#087F5B', label: 'In stock' },
+    assigned: { bg: '#E0F1FF', text: '#1F5A94', label: 'Assigned' },
+    under_maintenance: { bg: '#FFF1D6', text: '#8A5A00', label: 'Under maintenance' },
+    retired: { bg: '#EEF1F0', text: '#4A5B54', label: 'Retired' },
+    disposed: { bg: '#EEF1F0', text: '#4A5B54', label: 'Disposed' },
+    lost: { bg: '#FFE9DE', text: '#B23A0E', label: 'Lost' },
+    overdue: { bg: '#FFE9DE', text: '#B23A0E', label: 'Overdue' },
+  },
+  chart: ['#5AA9F5', '#34C79A', '#F2805A', '#F5C24B', '#C9D2CE'] as const,
+} as const;
