@@ -22,7 +22,8 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import type { UserRole } from '@/lib/auth';
 import type { EmployeeOption } from '@/lib/assets-data';
-import { cn, formatRelativeTime } from '@/lib/utils';
+import { cn } from '@/lib/utils';
+import { RelativeTime } from '@/components/ui/relative-time';
 import {
   PROBLEM_TYPE_CHIPS,
   uploadTicketPhoto,
@@ -589,7 +590,7 @@ export function ScanClient({
                             </p>
                           </div>
                           <span className="shrink-0 text-[10px] text-[#5F6F68]">
-                            {formatRelativeTime(item.timestamp)}
+                            <RelativeTime date={item.timestamp} />
                           </span>
                         </div>
                       ))}

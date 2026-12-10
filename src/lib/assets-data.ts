@@ -1,4 +1,5 @@
 import type { AssetChipStatus } from '@/components/ui/status-chip';
+import { formatDate, formatDateTime } from '@/lib/utils';
 
 export type AssetStatus =
   | 'available'
@@ -203,29 +204,11 @@ export function unwrapOne<T>(rel: T | T[] | null | undefined): T | null {
 }
 
 export function formatDateIN(dateInput: string | null | undefined): string {
-  if (!dateInput) return '—';
-  const normalized =
-    dateInput.length === 10 ? `${dateInput}T00:00:00` : dateInput;
-  const date = new Date(normalized);
-  if (Number.isNaN(date.getTime())) return dateInput;
-  return date.toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
+  return formatDate(dateInput);
 }
 
 export function formatDateTimeIN(dateInput: string | null | undefined): string {
-  if (!dateInput) return '—';
-  const date = new Date(dateInput);
-  if (Number.isNaN(date.getTime())) return dateInput;
-  return date.toLocaleString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return formatDateTime(dateInput);
 }
 
 const AUDIT_FIELD_LABELS: Record<string, string> = {

@@ -60,8 +60,10 @@ Approved relations (ONLY query these 8 tables/views):
 Rules:
 - Return ONLY a single SELECT (or WITH ... SELECT) statement.
 - NEVER include semicolons (;), comments (-- or /*), or any write/DDL statements.
+- Allowed SQL clauses & functions: SELECT, WITH, FROM, JOIN, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT, DISTINCT, COUNT, SUM, AVG, MIN, MAX, COALESCE, NULLIF, ROUND, DATE_TRUNC, EXTRACT, NOW, CURRENT_DATE, INTERVAL, LOWER, UPPER, CONCAT, STRING_AGG, CASE, CAST. Do NOT use schema prefixes like public. or pg_catalog..
 - Use ILIKE '%...%' when matching category_name, department_name, or asset names (e.g. category_name ILIKE '%laptop%').
 - Active allocations have returned_at IS NULL.
+- For "who holds more than N devices" or device holder counts, query assets_with_value WHERE status = 'assigned' AND current_assignee_id IS NOT NULL GROUP BY current_assignee_id, assignee_name HAVING COUNT(*) > N (or join profiles/allocations).
 - For repair spend, sum coalesce(actual_cost, estimated_cost, 0) or actual_cost depending on the question (prefer coalesce(actual_cost, 0) for actual spend, or clearly alias).
 - Use current_date and date_trunc('month', current_date) for date filters like "this month".
 - Always keep result sets concise (LIMIT 50 or less) with human-readable columns (asset_tag, name, full_name, etc. instead of raw UUIDs when possible).
@@ -120,8 +122,15 @@ export function cleanGeneratedSql(raw: string): string {
   return sql;
 }
 
-export async function generateSqlFromQuestion(question: string): Promise<string> {
-  const prompt = `${APPROVED_SCHEMA_PROMPT}\n\nUser question: ${question}\n\nSQL query:`;
+export async function generateSqlFromQuestion(
+  question: string,
+  previousAttempt?: { sql: string; error: string }
+): Promise<string> {
+  const retryContext = previousAttempt
+    ? `\n\nThe previous SQL attempt failed:\nPrevious SQL: ${previousAttempt.sql}\nDatabase error: ${previousAttempt.error}\n\nFix the SQL query so it executes cleanly and follows all rules above. Return ONLY the corrected SELECT query:`
+    : '\n\nSQL query:';
+
+  const prompt = `${APPROVED_SCHEMA_PROMPT}\n\nUser question: ${question}${retryContext}`;
   const raw = await callGemini(prompt, 0);
   return cleanGeneratedSql(raw);
 }

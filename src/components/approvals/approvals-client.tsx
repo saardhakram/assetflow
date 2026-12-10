@@ -15,7 +15,8 @@ import {
   XCircle,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { cn, formatRelativeTime } from '@/lib/utils';
+import { cn } from '@/lib/utils';
+import { RelativeTime } from '@/components/ui/relative-time';
 import {
   PRIORITY_STYLES,
   REQUEST_STATUS_STYLES,
@@ -475,7 +476,7 @@ export function ApprovalsClient({
                             Asset: {item.asset_tag} · {item.asset_name}
                           </span>
                         )}
-                        <span>Submitted {formatRelativeTime(item.created_at)}</span>
+                        <RelativeTime date={item.created_at} prefix="Submitted " />
                       </div>
 
                       {item.review_notes && (

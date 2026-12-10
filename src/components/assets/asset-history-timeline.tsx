@@ -14,7 +14,8 @@ import {
   type TimelineCategory,
   type TimelineEvent,
 } from '@/lib/assets-data';
-import { cn, formatRelativeTime } from '@/lib/utils';
+import { cn } from '@/lib/utils';
+import { RelativeTime } from '@/components/ui/relative-time';
 import {
   Card,
   CardContent,
@@ -197,7 +198,7 @@ export function AssetHistoryTimeline({ events }: AssetHistoryTimelineProps) {
 
                     <div className="shrink-0 text-right">
                       <p className="text-[11px] font-semibold text-[#1C2B26]">
-                        {formatRelativeTime(event.timestamp)}
+                        <RelativeTime date={event.timestamp} />
                       </p>
                       <p className="text-[10px] text-[#5F6F68]">
                         {formatDateTimeIN(event.timestamp)}

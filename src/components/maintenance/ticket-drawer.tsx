@@ -16,7 +16,8 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import type { Database } from '@/types/database';
 import type { UserRole } from '@/lib/auth';
-import { formatINR, formatRelativeTime } from '@/lib/utils';
+import { formatDate, formatINR } from '@/lib/utils';
+import { RelativeTime } from '@/components/ui/relative-time';
 import {
   PRIORITY_STYLES,
   uploadTicketPhoto,
@@ -98,7 +99,30 @@ export function TicketDrawer({
     userRole === 'manager' ||
     (userRole === 'technician' && ticket?.assigned_to === userId);
 
+  const canClaimTicket =
+    (userRole === 'technician' || userRole === 'admin' || userRole === 'manager') &&
+    Boolean(ticket && !ticket.assigned_to && ticket.status === 'open');
+
   const canReassign = userRole === 'admin' || userRole === 'manager';
+
+  const handleAssignToMe = async () => {
+    if (!ticket || !canClaimTicket) return;
+    setSaving(true);
+    setError(null);
+    const supabase = createClient();
+    const { error: updateError } = await supabase
+      .from('maintenance_tickets')
+      .update({ assigned_to: userId })
+      .eq('id', ticket.id);
+    setSaving(false);
+    if (updateError) {
+      setError(updateError.message);
+      return;
+    }
+    setAssignedTo(userId);
+    setSavedNotice(true);
+    onUpdated();
+  };
 
   useEffect(() => {
     if (ticket) {
@@ -231,7 +255,7 @@ export function TicketDrawer({
                 {ticket.asset_tag} · {ticket.asset_name}
                 <ExternalLink className="h-3 w-3" />
               </Link>
-              <span>Reported {formatRelativeTime(ticket.opened_at)}</span>
+              <RelativeTime date={ticket.opened_at} prefix="Reported " />
             </div>
           </div>
 
@@ -247,6 +271,24 @@ export function TicketDrawer({
 
         {/* Body */}
         <form onSubmit={handleSave} className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
+          {canClaimTicket && (
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-[#5AA9F5]/40 bg-[#E0F1FF]/60 px-3.5 py-2.5">
+              <p className="text-xs font-medium text-[#1F5A94]">
+                This open ticket is currently unassigned.
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                disabled={saving}
+                onClick={() => void handleAssignToMe()}
+                className="shrink-0"
+              >
+                {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                Assign to me
+              </Button>
+            </div>
+          )}
+
           {error && (
             <div className="rounded-xl border border-[#FFE9DE] bg-[#FFE9DE]/60 px-3.5 py-2.5 text-xs font-medium text-[#B23A0E]">
               {error}
@@ -267,7 +309,7 @@ export function TicketDrawer({
                 <User className="h-3.5 w-3.5 text-[#087F5B]" />
                 {ticket.reporter_name}
               </span>
-              <span>Opened {new Date(ticket.opened_at).toLocaleDateString('en-IN')}</span>
+              <span>Opened {formatDate(ticket.opened_at)}</span>
             </div>
             <p className="mt-2 whitespace-pre-wrap text-sm text-[#1C2B26]">
               {ticket.description}

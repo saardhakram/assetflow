@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { Loader2, XCircle } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { cn, formatRelativeTime } from '@/lib/utils';
+import { cn, formatDate } from '@/lib/utils';
+import { RelativeTime } from '@/components/ui/relative-time';
 import {
   PRIORITY_STYLES,
   REQUEST_STATUS_STYLES,
@@ -125,15 +126,10 @@ export function RequestList({
 
             <div className="mt-2.5 flex items-center justify-between text-[11px] text-[#5F6F68]">
               <div className="flex items-center gap-3">
-                <span>Submitted {formatRelativeTime(req.created_at)}</span>
+                <RelativeTime date={req.created_at} prefix="Submitted " />
                 {req.needed_by && (
                   <span>
-                    Needed by{' '}
-                    {new Date(req.needed_by).toLocaleDateString('en-IN', {
-                      day: 'numeric',
-                      month: 'short',
-                      year: 'numeric',
-                    })}
+                    Needed by {formatDate(req.needed_by)}
                   </span>
                 )}
               </div>

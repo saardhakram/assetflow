@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Sparkles, ArrowRight, X, Loader2, AlertCircle } from 'lucide-react';
+import { formatDate, formatINR } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 
 const SUGGESTED_PROMPTS = [
@@ -18,26 +19,37 @@ interface AskAiResponse {
 
 const ISO_DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const ISO_DATETIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/;
+const MONEY_COLUMN_RE =
+  /(cost|value|spend|budget|price|amount|salvage|depreciation|inr)/i;
+const NON_MONEY_COLUMN_RE =
+  /(count|days|months|years|percent|pct|qty|quantity|_id$|^id$)/i;
 
-function formatDisplayDate(raw: string): string {
-  const date = ISO_DATE_ONLY_RE.test(raw)
-    ? new Date(`${raw}T00:00:00`)
-    : new Date(raw);
-  if (Number.isNaN(date.getTime())) return raw;
-  return date.toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
+function isMoneyColumn(columnName: string): boolean {
+  return (
+    MONEY_COLUMN_RE.test(columnName) && !NON_MONEY_COLUMN_RE.test(columnName)
+  );
 }
 
-function formatCellValue(value: unknown): string {
+function formatCellValue(value: unknown, columnName: string): string {
   if (value === null || value === undefined) return '—';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+
+  if (isMoneyColumn(columnName)) {
+    const num =
+      typeof value === 'number'
+        ? value
+        : typeof value === 'string' && value.trim() !== ''
+          ? Number(value)
+          : NaN;
+    if (Number.isFinite(num)) {
+      return formatINR(num);
+    }
+  }
+
   if (typeof value === 'string') {
     const trimmed = value.trim();
     if (ISO_DATE_ONLY_RE.test(trimmed) || ISO_DATETIME_RE.test(trimmed)) {
-      return formatDisplayDate(trimmed);
+      return formatDate(trimmed);
     }
     return value;
   }
@@ -229,7 +241,7 @@ export function AskAiBar() {
                           key={col}
                           className="whitespace-nowrap px-3 py-2 text-[#1C2B26]"
                         >
-                          {formatCellValue(row[col])}
+                          {formatCellValue(row[col], col)}
                         </td>
                       ))}
                     </tr>

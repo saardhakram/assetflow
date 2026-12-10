@@ -19,7 +19,8 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import type { Database } from '@/types/database';
 import type { UserRole } from '@/lib/auth';
-import { cn, formatINR, formatRelativeTime } from '@/lib/utils';
+import { cn, formatINR } from '@/lib/utils';
+import { RelativeTime } from '@/components/ui/relative-time';
 import {
   PRIORITY_STYLES,
   PROBLEM_TYPE_CHIPS,
@@ -326,6 +327,27 @@ export function MaintenanceKanbanClient({
     const { error } = await supabase
       .from('maintenance_tickets')
       .update(payload)
+      .eq('id', ticket.id);
+
+    setMovingId(null);
+
+    if (error) {
+      setActionError(error.message);
+      return;
+    }
+
+    await fetchTickets();
+  };
+
+  const handleAssignToMe = async (ticket: MaintenanceTicketItem) => {
+    if (!canMoveTickets || ticket.assigned_to) return;
+    setActionError(null);
+    setMovingId(ticket.id);
+
+    const supabase = createClient();
+    const { error } = await supabase
+      .from('maintenance_tickets')
+      .update({ assigned_to: userId })
       .eq('id', ticket.id);
 
     setMovingId(null);
@@ -710,7 +732,7 @@ export function MaintenanceKanbanClient({
                                 {formatINR(cost)}
                               </span>
                             )}
-                            <span>{formatRelativeTime(ticket.opened_at)}</span>
+                            <RelativeTime date={ticket.opened_at} />
                           </div>
                         </div>
 
@@ -735,6 +757,17 @@ export function MaintenanceKanbanClient({
                             )}
 
                             <div className="flex items-center gap-1.5">
+                              {!ticket.assigned_to && ticket.status === 'open' && (
+                                <button
+                                  type="button"
+                                  disabled={isMoving}
+                                  onClick={() => void handleAssignToMe(ticket)}
+                                  className="inline-flex items-center gap-1 rounded-lg bg-[#E0F1FF] px-2 py-1 text-[11px] font-semibold text-[#1F5A94] hover:bg-[#D0E8FF] disabled:opacity-50"
+                                >
+                                  <UserCheck className="h-3 w-3" />
+                                  Assign to me
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => openTicketDrawer(ticket)}

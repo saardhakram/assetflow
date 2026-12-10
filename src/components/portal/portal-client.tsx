@@ -15,7 +15,8 @@ import {
   Wrench,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { cn, formatRelativeTime } from '@/lib/utils';
+import { cn, formatDate } from '@/lib/utils';
+import { RelativeTime } from '@/components/ui/relative-time';
 import {
   PRIORITY_STYLES,
   PROBLEM_TYPE_CHIPS,
@@ -404,7 +405,7 @@ export function PortalClient({
                       <span>Condition: {asset.condition}</span>
                       <span>
                         {asset.warranty_expiry
-                          ? `Warranty: ${asset.warranty_expiry}`
+                          ? `Warranty: ${formatDate(asset.warranty_expiry)}`
                           : 'No warranty date'}
                       </span>
                     </div>
@@ -412,8 +413,7 @@ export function PortalClient({
                     {asset.acknowledged_at ? (
                       <div className="flex items-center gap-1.5 text-xs font-semibold text-[#087F5B]">
                         <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                        Receipt acknowledged{' '}
-                        {new Date(asset.acknowledged_at).toLocaleDateString('en-IN')}
+                        Receipt acknowledged {formatDate(asset.acknowledged_at)}
                       </div>
                     ) : asset.allocation_id ? (
                       <Button
@@ -560,7 +560,7 @@ export function PortalClient({
                     )}
 
                     <div className="mt-2 text-[11px] text-[#5F6F68]">
-                      Opened {formatRelativeTime(t.opened_at)}
+                      <RelativeTime date={t.opened_at} prefix="Opened " />
                     </div>
                   </div>
                 );

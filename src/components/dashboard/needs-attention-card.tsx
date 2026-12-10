@@ -150,9 +150,9 @@ function OverdueRow({ item }: { item: OverdueReturnItem }) {
 }
 
 function WarrantyRow({ item }: { item: ExpiringWarrantyItem }) {
-  const formattedExpiry = new Date(`${item.warrantyExpiry}T00:00:00`).toLocaleDateString(
+  const formattedExpiry = new Date(`${item.warrantyExpiry}T00:00:00+05:30`).toLocaleDateString(
     'en-IN',
-    { day: 'numeric', month: 'short', year: 'numeric' }
+    { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }
   );
   return (
     <div className="flex items-center justify-between gap-3 rounded-xl border border-[#E5ECE8] bg-[#F6F9F7]/70 px-3.5 py-2.5">

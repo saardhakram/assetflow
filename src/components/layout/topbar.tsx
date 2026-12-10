@@ -15,7 +15,8 @@ import {
   Info,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { formatRelativeTime, getInitials } from '@/lib/utils';
+import { getInitials } from '@/lib/utils';
+import { RelativeTime } from '@/components/ui/relative-time';
 import { getRoleLabel, type UserRole } from '@/lib/auth';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
@@ -249,7 +250,7 @@ export function Topbar({
                         {item.message}
                       </p>
                       <p className="mt-1 text-[11px] text-[#5F6F68]/80">
-                        {formatRelativeTime(item.created_at)}
+                        <RelativeTime date={item.created_at} />
                       </p>
                     </div>
                   </button>

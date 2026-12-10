@@ -103,6 +103,7 @@ export default async function DashboardPage() {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
+    timeZone: 'Asia/Kolkata',
   });
 
   return (

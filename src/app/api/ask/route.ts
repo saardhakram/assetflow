@@ -50,19 +50,43 @@ export async function POST(request: Request) {
       .single();
     const isAdmin = profile?.role === 'admin';
 
-    const sql = await generateSqlFromQuestion(question);
+    const MAX_SQL_RETRIES = 2;
+    let sql = '';
+    let data: unknown = null;
+    let lastErrorMessage = '';
+    let previousAttempt: { sql: string; error: string } | undefined;
 
-    const { data, error: rpcError } = await supabase.rpc(
-      'run_readonly_ai_query',
-      { sql_query: sql }
-    );
+    for (let attempt = 0; attempt <= MAX_SQL_RETRIES; attempt += 1) {
+      sql = await generateSqlFromQuestion(question, previousAttempt);
 
-    if (rpcError) {
+      const { data: rpcData, error: rpcError } = await supabase.rpc(
+        'run_readonly_ai_query',
+        { sql_query: sql }
+      );
+
+      if (!rpcError) {
+        data = rpcData;
+        lastErrorMessage = '';
+        break;
+      }
+
+      lastErrorMessage = rpcError.message;
+      console.error('[api/ask] Rejected or failed SQL:', {
+        attempt: attempt + 1,
+        question,
+        sql,
+        error: rpcError.message,
+      });
+
+      previousAttempt = { sql, error: rpcError.message };
+    }
+
+    if (lastErrorMessage) {
       return NextResponse.json(
         {
           error:
             'Could not run that query safely. Try rephrasing your question.',
-          details: rpcError.message,
+          details: lastErrorMessage,
         },
         { status: 400 }
       );

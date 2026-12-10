@@ -7,7 +7,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { StatusChip } from '@/components/ui/status-chip';
-import { formatRelativeTime } from '@/lib/utils';
+import { RelativeTime } from '@/components/ui/relative-time';
 import type { ActivityFeedItem } from '@/lib/dashboard-data';
 
 interface RecentActivityCardProps {
@@ -85,7 +85,7 @@ export function RecentActivityCard({ items }: RecentActivityCardProps) {
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   {item.statusChip && <StatusChip status={item.statusChip} />}
                   <span className="text-[11px] text-[#5F6F68]">
-                    {formatRelativeTime(item.createdAt)}
+                    <RelativeTime date={item.createdAt} />
                   </span>
                 </div>
               </div>

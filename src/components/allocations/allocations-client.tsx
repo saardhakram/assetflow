@@ -60,10 +60,14 @@ interface AllocationsClientProps {
 }
 
 function formatDate(dateInput: string): string {
-  return new Date(dateInput).toLocaleDateString('en-IN', {
+  const normalized = /^\d{4}-\d{2}-\d{2}$/.test(dateInput)
+    ? `${dateInput}T00:00:00+05:30`
+    : dateInput;
+  return new Date(normalized).toLocaleDateString('en-IN', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
+    timeZone: 'Asia/Kolkata',
   });
 }
 
