@@ -1,35 +1,116 @@
-import { BarChart3 } from 'lucide-react';
+import { redirect } from 'next/navigation';
+import { createClient } from '@/lib/supabase/server';
+import { getRoleHomePath, type UserRole } from '@/lib/auth';
 import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+  buildAnalyticsData,
+  type AnalyticsAssetRow,
+  type AnalyticsCategoryRow,
+  type AnalyticsDepartmentRow,
+  type AnalyticsTicketRow,
+} from '@/lib/analytics-data';
+import { AnalyticsClient } from '@/components/analytics/analytics-client';
 
-export default function AnalyticsPlaceholderPage() {
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[#1C2B26]">Analytics</h1>
-        <p className="mt-0.5 text-sm text-[#5F6F68]">
-          Depreciation curves, department budgets, and replacement ROI
-        </p>
-      </div>
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFF6DC] text-[#8A5A00]">
-              <BarChart3 className="h-4 w-4" />
-            </span>
-            <div>
-              <CardTitle>Advanced Analytics Coming Next</CardTitle>
-              <CardDescription>
-                Department budget vs. spend and lemon-asset ROI reports will be implemented in Step 2b.
-              </CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-      </Card>
-    </div>
-  );
+export const dynamic = 'force-dynamic';
+
+export default async function AnalyticsPage() {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect('/login');
+  }
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select(
+      'id, role, department_id, departments!profiles_department_id_fkey(name)'
+    )
+    .eq('id', user.id)
+    .single();
+
+  const role = (profile?.role ?? 'employee') as UserRole;
+  if (role !== 'admin' && role !== 'manager') {
+    redirect(getRoleHomePath(role));
+  }
+
+  const isManager = role === 'manager';
+  const managerDeptId = profile?.department_id ?? null;
+
+  const deptRel = profile?.departments as
+    | { name: string }
+    | { name: string }[]
+    | null
+    | undefined;
+  const managerDeptName = Array.isArray(deptRel)
+    ? deptRel[0]?.name ?? null
+    : deptRel?.name ?? null;
+
+  const scopeLabel = isManager
+    ? managerDeptName
+      ? `Department: ${managerDeptName}`
+      : 'Department: Unassigned'
+    : 'All Departments';
+
+  let assets: AnalyticsAssetRow[] = [];
+  let departments: AnalyticsDepartmentRow[] = [];
+  let categories: AnalyticsCategoryRow[] = [];
+  let tickets: AnalyticsTicketRow[] = [];
+
+  if (!isManager || managerDeptId) {
+    let assetsQuery = supabase
+      .from('assets_with_value')
+      .select(
+        'id, asset_tag, name, status, category_id, category_name, department_id, department_name, assignee_name, purchase_cost, current_value, accumulated_depreciation, depreciation_percent, repair_count'
+      );
+
+    let departmentsQuery = supabase
+      .from('departments')
+      .select('id, name, code, budget')
+      .order('name');
+
+    if (isManager && managerDeptId) {
+      assetsQuery = assetsQuery.eq('department_id', managerDeptId);
+      departmentsQuery = departmentsQuery.eq('id', managerDeptId);
+    }
+
+    const [assetsRes, categoriesRes, departmentsRes, ticketsRes] =
+      await Promise.all([
+        assetsQuery,
+        supabase
+          .from('categories')
+          .select('id, name, code, useful_life_years')
+          .order('name'),
+        departmentsQuery,
+        supabase
+          .from('maintenance_tickets')
+          .select(
+            'id, asset_id, status, estimated_cost, actual_cost, opened_at'
+          ),
+      ]);
+
+    assets = (assetsRes.data ?? []) as AnalyticsAssetRow[];
+    categories = (categoriesRes.data ?? []) as AnalyticsCategoryRow[];
+    departments = (departmentsRes.data ?? []) as AnalyticsDepartmentRow[];
+    tickets = (ticketsRes.data ?? []) as AnalyticsTicketRow[];
+  } else {
+    // Manager with no department assigned: load categories only, keep assets/tickets empty
+    const { data: catData } = await supabase
+      .from('categories')
+      .select('id, name, code, useful_life_years')
+      .order('name');
+    categories = (catData ?? []) as AnalyticsCategoryRow[];
+  }
+
+  const analyticsData = buildAnalyticsData({
+    assets,
+    categories,
+    departments,
+    tickets,
+    scopeLabel,
+    isManagerScoped: isManager,
+  });
+
+  return <AnalyticsClient data={analyticsData} />;
 }
