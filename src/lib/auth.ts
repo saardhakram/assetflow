@@ -44,18 +44,13 @@ export function canAccessRoute(pathname: string, role: UserRole): boolean {
     return role === 'admin' || role === 'manager' || role === 'technician';
   }
   if (pathname.startsWith('/requests')) {
-    return role === 'admin' || role === 'manager' || role === 'employee';
+    return role === 'employee';
   }
   if (pathname.startsWith('/maintenance')) {
-    return (
-      role === 'admin' ||
-      role === 'manager' ||
-      role === 'technician' ||
-      role === 'employee'
-    );
+    return role === 'admin' || role === 'technician';
   }
   if (pathname.startsWith('/portal')) {
-    return true;
+    return role === 'employee';
   }
   return true;
 }

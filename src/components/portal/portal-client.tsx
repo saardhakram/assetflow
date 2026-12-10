@@ -13,21 +13,23 @@ import {
   Plus,
   QrCode,
   Wrench,
-  XCircle,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { cn, formatRelativeTime } from '@/lib/utils';
 import {
   PRIORITY_STYLES,
   PROBLEM_TYPE_CHIPS,
-  REQUEST_STATUS_STYLES,
-  REQUEST_TYPE_LABELS,
   uploadTicketPhoto,
-  type RequestStatus,
-  type RequestType,
   type TicketPriority,
   type TicketStatus,
 } from '@/lib/workflows-data';
+import {
+  NewRequestForm,
+  RequestList,
+  type PortalRequestItem,
+} from '@/components/portal/request-components';
+
+export type { PortalRequestItem };
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -62,20 +64,6 @@ export interface PortalAssetCard {
   allocation_id: string | null;
   assigned_at: string | null;
   acknowledged_at: string | null;
-}
-
-export interface PortalRequestItem {
-  id: string;
-  request_number: string;
-  request_type: RequestType;
-  title: string;
-  justification: string;
-  priority: TicketPriority;
-  status: RequestStatus;
-  needed_by: string | null;
-  review_notes: string | null;
-  created_at: string;
-  category_name: string | null;
 }
 
 export interface PortalTicketItem {
@@ -126,15 +114,6 @@ export function PortalClient({
 
   // Request Equipment Modal
   const [reqOpen, setReqOpen] = useState(false);
-  const [reqType, setReqType] = useState<RequestType>('new_asset');
-  const [reqCategoryId, setReqCategoryId] = useState(categories[0]?.id ?? '');
-  const [reqAssetId, setReqAssetId] = useState('');
-  const [reqTitle, setReqTitle] = useState('');
-  const [reqJustification, setReqJustification] = useState('');
-  const [reqPriority, setReqPriority] = useState<TicketPriority>('medium');
-  const [reqNeededBy, setReqNeededBy] = useState('');
-  const [submittingReq, setSubmittingReq] = useState(false);
-  const [reqError, setReqError] = useState<string | null>(null);
 
   // Report Issue Modal
   const [issueOpen, setIssueOpen] = useState(false);
@@ -192,71 +171,6 @@ export function PortalClient({
       )
     );
     setBannerSuccess(`Receipt acknowledged for ${asset.asset_tag} (${asset.name}).`);
-  };
-
-  const handleSubmitRequest = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!reqTitle.trim() || !reqJustification.trim()) {
-      setReqError('Please provide a title and justification.');
-      return;
-    }
-
-    setSubmittingReq(true);
-    setReqError(null);
-
-    const supabase = createClient();
-    const { data, error } = await supabase
-      .from('requests')
-      .insert({
-        requester_id: userId,
-        department_id: departmentId,
-        category_id: reqCategoryId || null,
-        asset_id: reqAssetId || null,
-        request_type: reqType,
-        title: reqTitle.trim(),
-        justification: reqJustification.trim(),
-        priority: reqPriority,
-        needed_by: reqNeededBy || null,
-        status: 'pending',
-      })
-      .select(
-        'id, request_number, request_type, title, justification, priority, status, needed_by, review_notes, created_at, categories(name)'
-      )
-      .single();
-
-    setSubmittingReq(false);
-
-    if (error || !data) {
-      setReqError(error?.message ?? 'Failed to submit request.');
-      return;
-    }
-
-    const catRel = Array.isArray(data.categories)
-      ? data.categories[0]
-      : data.categories;
-
-    setRequests((prev) => [
-      {
-        id: data.id,
-        request_number: data.request_number,
-        request_type: data.request_type as RequestType,
-        title: data.title,
-        justification: data.justification,
-        priority: data.priority as TicketPriority,
-        status: data.status as RequestStatus,
-        needed_by: data.needed_by,
-        review_notes: data.review_notes,
-        created_at: data.created_at,
-        category_name: catRel?.name ?? null,
-      },
-      ...prev,
-    ]);
-
-    setReqOpen(false);
-    setReqTitle('');
-    setReqJustification('');
-    setReqNeededBy('');
-    setBannerSuccess(`Equipment request ${data.request_number} submitted.`);
   };
 
   const handleCancelRequest = async (reqId: string) => {
@@ -401,7 +315,6 @@ export function PortalClient({
           <Button
             type="button"
             onClick={() => {
-              setReqError(null);
               setReqOpen(true);
             }}
           >
@@ -573,74 +486,12 @@ export function PortalClient({
               New
             </Button>
           </CardHeader>
-          <CardContent className="space-y-2.5">
-            {requests.length === 0 ? (
-              <p className="py-4 text-center text-sm text-[#5F6F68]">
-                You haven&apos;t submitted any equipment requests yet.
-              </p>
-            ) : (
-              requests.map((req) => {
-                const st =
-                  REQUEST_STATUS_STYLES[req.status] ??
-                  REQUEST_STATUS_STYLES.pending;
-                return (
-                  <div
-                    key={req.id}
-                    className="rounded-xl border border-[#E5ECE8] bg-[#F6F9F7]/70 p-3.5"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-mono text-[11px] font-semibold text-[#5F6F68]">
-                            {req.request_number}
-                          </span>
-                          <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-[#1C2B26] border border-[#E5ECE8]">
-                            {REQUEST_TYPE_LABELS[req.request_type] ?? req.request_type}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-sm font-semibold text-[#1C2B26]">
-                          {req.title}
-                        </p>
-                      </div>
-                      <span
-                        className={cn(
-                          'shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold',
-                          st.className
-                        )}
-                      >
-                        {st.label}
-                      </span>
-                    </div>
-
-                    <p className="mt-1.5 line-clamp-2 text-xs text-[#5F6F68]">
-                      {req.justification}
-                    </p>
-
-                    {req.review_notes && (
-                      <p className="mt-2 rounded-lg bg-white px-2.5 py-1.5 text-xs text-[#1C2B26] border border-[#E5ECE8]">
-                        <span className="font-semibold">Manager note:</span>{' '}
-                        {req.review_notes}
-                      </p>
-                    )}
-
-                    <div className="mt-2.5 flex items-center justify-between text-[11px] text-[#5F6F68]">
-                      <span>Submitted {formatRelativeTime(req.created_at)}</span>
-                      {req.status === 'pending' && (
-                        <button
-                          type="button"
-                          disabled={cancelLoadingId === req.id}
-                          onClick={() => void handleCancelRequest(req.id)}
-                          className="inline-flex items-center gap-1 font-semibold text-[#B23A0E] hover:underline disabled:opacity-50"
-                        >
-                          <XCircle className="h-3 w-3" />
-                          Cancel
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })
-            )}
+          <CardContent>
+            <RequestList
+              requests={requests}
+              cancelLoadingId={cancelLoadingId}
+              onCancelRequest={(reqId) => void handleCancelRequest(reqId)}
+            />
           </CardContent>
         </Card>
 
@@ -656,12 +507,6 @@ export function PortalClient({
                 Issues you&apos;ve reported or affecting your hardware
               </CardDescription>
             </div>
-            <Link
-              href="/maintenance"
-              className="text-xs font-semibold text-[#087F5B] hover:underline"
-            >
-              View board
-            </Link>
           </CardHeader>
           <CardContent className="space-y-2.5">
             {tickets.length === 0 ? (
@@ -735,133 +580,20 @@ export function PortalClient({
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSubmitRequest} className="space-y-4">
-            {reqError && (
-              <div className="rounded-xl border border-[#FFE9DE] bg-[#FFE9DE]/70 px-3 py-2 text-xs font-medium text-[#B23A0E]">
-                {reqError}
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="req-type">Request Type</Label>
-                <Select
-                  id="req-type"
-                  value={reqType}
-                  onChange={(e) => setReqType(e.target.value as RequestType)}
-                >
-                  <option value="new_asset">New Equipment</option>
-                  <option value="replacement">Replacement</option>
-                  <option value="upgrade">Upgrade</option>
-                  <option value="transfer">Transfer</option>
-                  <option value="return">Return</option>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="req-category">Category</Label>
-                <Select
-                  id="req-category"
-                  value={reqCategoryId}
-                  onChange={(e) => setReqCategoryId(e.target.value)}
-                >
-                  <option value="">Any category</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-            </div>
-
-            {assets.length > 0 && (
-              <div className="space-y-1.5">
-                <Label htmlFor="req-asset">Related Asset (optional)</Label>
-                <Select
-                  id="req-asset"
-                  value={reqAssetId}
-                  onChange={(e) => setReqAssetId(e.target.value)}
-                >
-                  <option value="">None (new equipment)</option>
-                  {assets.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.asset_tag} · {a.name}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-            )}
-
-            <div className="space-y-1.5">
-              <Label htmlFor="req-title">Equipment / Request Title</Label>
-              <Input
-                id="req-title"
-                placeholder="e.g. 16-inch MacBook Pro M3 or 27-inch 4K Monitor"
-                value={reqTitle}
-                onChange={(e) => setReqTitle(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="req-just">Business Justification</Label>
-              <Textarea
-                id="req-just"
-                rows={3}
-                placeholder="Explain why this equipment is needed..."
-                value={reqJustification}
-                onChange={(e) => setReqJustification(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="req-prio">Priority</Label>
-                <Select
-                  id="req-prio"
-                  value={reqPriority}
-                  onChange={(e) =>
-                    setReqPriority(e.target.value as TicketPriority)
-                  }
-                >
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
-                  <option value="critical">Critical</option>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="req-date">Needed By (optional)</Label>
-                <Input
-                  id="req-date"
-                  type="date"
-                  value={reqNeededBy}
-                  onChange={(e) => setReqNeededBy(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setReqOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={submittingReq}>
-                {submittingReq ? (
-                  <>
-                    <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-                    Submitting...
-                  </>
-                ) : (
-                  'Submit Request'
-                )}
-              </Button>
-            </DialogFooter>
-          </form>
+          <NewRequestForm
+            userId={userId}
+            departmentId={departmentId}
+            categories={categories}
+            assets={assets}
+            onCreated={(created) => {
+              setRequests((prev) => [created, ...prev]);
+              setReqOpen(false);
+              setBannerSuccess(
+                `Equipment request ${created.request_number} submitted.`
+              );
+            }}
+            onCancel={() => setReqOpen(false)}
+          />
         </DialogContent>
       </Dialog>
 

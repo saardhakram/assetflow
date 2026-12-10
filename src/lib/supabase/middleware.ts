@@ -85,6 +85,10 @@ export async function updateSession(request: NextRequest) {
     return redirectWithCookies(getRoleHomePath(role));
   }
 
+  if (pathname.startsWith('/requests') && (role === 'admin' || role === 'manager')) {
+    return redirectWithCookies('/approvals');
+  }
+
   if (!canAccessRoute(pathname, role)) {
     return redirectWithCookies(getRoleHomePath(role));
   }

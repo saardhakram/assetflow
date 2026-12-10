@@ -26,68 +26,36 @@ export interface NavItem {
   roles: UserRole[];
 }
 
-const NAV_ITEMS: NavItem[] = [
-  {
-    label: 'Dashboard',
-    href: '/dashboard',
-    icon: LayoutDashboard,
-    roles: ['admin', 'manager'],
-  },
-  {
-    label: 'My Portal',
-    href: '/portal',
-    icon: UserCheck,
-    roles: ['technician', 'employee'],
-  },
-  {
-    label: 'Assets',
-    href: '/assets',
-    icon: Laptop,
-    roles: ['admin', 'manager', 'technician'],
-  },
-  {
-    label: 'Allocations',
-    href: '/allocations',
-    icon: ArrowLeftRight,
-    roles: ['admin', 'manager'],
-  },
-  {
-    label: 'Maintenance',
-    href: '/maintenance',
-    icon: Wrench,
-    roles: ['admin', 'manager', 'technician', 'employee'],
-  },
-  {
-    label: 'Requests',
-    href: '/requests',
-    icon: ClipboardList,
-    roles: ['admin', 'manager', 'employee'],
-  },
-  {
-    label: 'Approvals',
-    href: '/approvals',
-    icon: ShieldCheck,
-    roles: ['admin', 'manager'],
-  },
-  {
-    label: 'Scan QR',
-    href: '/scan',
-    icon: QrCode,
-    roles: ['admin', 'manager', 'technician', 'employee'],
-  },
-  {
-    label: 'Analytics',
-    href: '/analytics',
-    icon: BarChart3,
-    roles: ['admin', 'manager'],
-  },
-  {
-    label: 'Settings',
-    href: '/settings',
-    icon: Settings,
-    roles: ['admin'],
-  },
-];
+const NAV_ITEMS_BY_ROLE: Record<UserRole, Omit<NavItem, 'roles'>[]> = {
+  employee: [
+    { label: 'My Portal', href: '/portal', icon: UserCheck },
+    { label: 'My Requests', href: '/requests', icon: ClipboardList },
+    { label: 'Scan QR', href: '/scan', icon: QrCode },
+  ],
+  technician: [
+    { label: 'Maintenance', href: '/maintenance', icon: Wrench },
+    { label: 'Assets', href: '/assets', icon: Laptop },
+    { label: 'Scan QR', href: '/scan', icon: QrCode },
+  ],
+  manager: [
+    { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+    { label: 'Assets', href: '/assets', icon: Laptop },
+    { label: 'Allocations', href: '/allocations', icon: ArrowLeftRight },
+    { label: 'Approvals', href: '/approvals', icon: ShieldCheck },
+    { label: 'Analytics', href: '/analytics', icon: BarChart3 },
+    { label: 'Scan QR', href: '/scan', icon: QrCode },
+  ],
+  admin: [
+    { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+    { label: 'Assets', href: '/assets', icon: Laptop },
+    { label: 'Allocations', href: '/allocations', icon: ArrowLeftRight },
+    { label: 'Maintenance', href: '/maintenance', icon: Wrench },
+    { label: 'Approvals', href: '/approvals', icon: ShieldCheck },
+    { label: 'Analytics', href: '/analytics', icon: BarChart3 },
+    { label: 'Settings', href: '/settings', icon: Settings },
+    { label: 'Scan QR', href: '/scan', icon: QrCode },
+  ],
+};
 
 interface SidebarProps {
   role: UserRole;
@@ -103,7 +71,7 @@ export function Sidebar({
   onCloseMobile,
 }: SidebarProps) {
   const pathname = usePathname();
-  const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(role));
+  const visibleItems = NAV_ITEMS_BY_ROLE[role] ?? NAV_ITEMS_BY_ROLE.employee;
 
   const sidebarContent = (
     <div className="flex h-full flex-col bg-white border-r border-[#E5ECE8]">

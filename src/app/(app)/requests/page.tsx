@@ -1,35 +1,92 @@
-import { ClipboardList } from 'lucide-react';
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { redirect } from 'next/navigation';
+import { createClient } from '@/lib/supabase/server';
+import { getRoleHomePath, type UserRole } from '@/lib/auth';
+import type {
+  RequestStatus,
+  RequestType,
+  TicketPriority,
+} from '@/lib/workflows-data';
+import type {
+  PortalRequestItem,
+  RequestAssetOption,
+} from '@/components/portal/request-components';
+import { RequestsClient } from '@/components/requests/requests-client';
 
-export default function RequestsPlaceholderPage() {
+export const dynamic = 'force-dynamic';
+
+export default async function RequestsPage() {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect('/login');
+  }
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('id, role, department_id')
+    .eq('id', user.id)
+    .single();
+
+  const role = (profile?.role ?? 'employee') as UserRole;
+  if (role === 'admin' || role === 'manager') {
+    redirect('/approvals');
+  }
+  if (role !== 'employee') {
+    redirect(getRoleHomePath(role));
+  }
+
+  const [{ data: rawRequests }, { data: rawAssets }, { data: categories }] =
+    await Promise.all([
+      supabase
+        .from('requests')
+        .select(
+          'id, request_number, request_type, title, justification, priority, status, needed_by, review_notes, created_at, categories(name)'
+        )
+        .eq('requester_id', user.id)
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('assets_with_value')
+        .select('id, asset_tag, name')
+        .eq('current_assignee_id', user.id)
+        .order('asset_tag'),
+      supabase.from('categories').select('id, name').order('name'),
+    ]);
+
+  const initialRequests: PortalRequestItem[] = (rawRequests ?? []).map((r) => {
+    const catRel = Array.isArray(r.categories) ? r.categories[0] : r.categories;
+    return {
+      id: r.id,
+      request_number: r.request_number,
+      request_type: r.request_type as RequestType,
+      title: r.title,
+      justification: r.justification,
+      priority: r.priority as TicketPriority,
+      status: r.status as RequestStatus,
+      needed_by: r.needed_by,
+      review_notes: r.review_notes,
+      created_at: r.created_at,
+      category_name: catRel?.name ?? null,
+    };
+  });
+
+  const assets: RequestAssetOption[] = (rawAssets ?? [])
+    .filter((a): a is typeof a & { id: string } => Boolean(a.id))
+    .map((a) => ({
+      id: a.id,
+      asset_tag: a.asset_tag ?? 'AST',
+      name: a.name ?? 'Asset',
+    }));
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[#1C2B26]">Requests</h1>
-        <p className="mt-0.5 text-sm text-[#5F6F68]">
-          New equipment, upgrade, and replacement approval queue
-        </p>
-      </div>
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E3F6EE] text-[#087F5B]">
-              <ClipboardList className="h-4 w-4" />
-            </span>
-            <div>
-              <CardTitle>Asset Requests Coming Next</CardTitle>
-              <CardDescription>
-                Request submission and manager approval workflows will be implemented in Step 2b.
-              </CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-      </Card>
-    </div>
+    <RequestsClient
+      userId={user.id}
+      departmentId={profile?.department_id ?? null}
+      initialRequests={initialRequests}
+      categories={categories ?? []}
+      assets={assets}
+    />
   );
 }
