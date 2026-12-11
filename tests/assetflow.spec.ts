@@ -64,6 +64,23 @@ async function cleanupE2EData() {
   const assets = (await assetsRes.json()) as Array<{ id: string }>;
 
   for (const asset of assets) {
+    // Collect ticket and allocation IDs before deleting so we can purge their audit_log & notifications
+    const ticketsRes = await fetch(
+      `${SUPABASE_URL}/rest/v1/maintenance_tickets?asset_id=eq.${asset.id}&select=id`,
+      { headers }
+    );
+    const tickets = ticketsRes.ok
+      ? ((await ticketsRes.json()) as Array<{ id: string }>)
+      : [];
+
+    const allocationsRes = await fetch(
+      `${SUPABASE_URL}/rest/v1/allocations?asset_id=eq.${asset.id}&select=id`,
+      { headers }
+    );
+    const allocations = allocationsRes.ok
+      ? ((await allocationsRes.json()) as Array<{ id: string }>)
+      : [];
+
     await fetch(
       `${SUPABASE_URL}/rest/v1/maintenance_tickets?asset_id=eq.${asset.id}`,
       { method: 'DELETE', headers }
@@ -72,19 +89,70 @@ async function cleanupE2EData() {
       `${SUPABASE_URL}/rest/v1/allocations?asset_id=eq.${asset.id}`,
       { method: 'DELETE', headers }
     );
-    await fetch(
-      `${SUPABASE_URL}/rest/v1/asset_audit_logs?asset_id=eq.${asset.id}`,
-      { method: 'DELETE', headers }
-    );
     await fetch(`${SUPABASE_URL}/rest/v1/assets?id=eq.${asset.id}`, {
       method: 'DELETE',
       headers,
     });
+
+    const relatedIds = [
+      asset.id,
+      ...tickets.map((t) => t.id),
+      ...allocations.map((a) => a.id),
+    ];
+
+    for (const id of relatedIds) {
+      await fetch(
+        `${SUPABASE_URL}/rest/v1/audit_log?record_id=eq.${id}`,
+        { method: 'DELETE', headers }
+      );
+      await fetch(
+        `${SUPABASE_URL}/rest/v1/notifications?entity_id=eq.${id}`,
+        { method: 'DELETE', headers }
+      );
+    }
+
+    await fetch(
+      `${SUPABASE_URL}/rest/v1/audit_log?new_data->>asset_id=eq.${asset.id}`,
+      { method: 'DELETE', headers }
+    );
+    await fetch(
+      `${SUPABASE_URL}/rest/v1/audit_log?old_data->>asset_id=eq.${asset.id}`,
+      { method: 'DELETE', headers }
+    );
   }
 
-  // Also remove any stray tickets with E2E- in description
+  // Also remove any stray tickets with E2E- in description and their audit_log/notifications
+  const strayTicketsRes = await fetch(
+    `${SUPABASE_URL}/rest/v1/maintenance_tickets?description=ilike.E2E-*&select=id`,
+    { headers }
+  );
+  const strayTickets = strayTicketsRes.ok
+    ? ((await strayTicketsRes.json()) as Array<{ id: string }>)
+    : [];
+
   await fetch(
     `${SUPABASE_URL}/rest/v1/maintenance_tickets?description=ilike.E2E-*`,
+    { method: 'DELETE', headers }
+  );
+
+  for (const ticket of strayTickets) {
+    await fetch(
+      `${SUPABASE_URL}/rest/v1/audit_log?record_id=eq.${ticket.id}`,
+      { method: 'DELETE', headers }
+    );
+    await fetch(
+      `${SUPABASE_URL}/rest/v1/notifications?entity_id=eq.${ticket.id}`,
+      { method: 'DELETE', headers }
+    );
+  }
+
+  // Sweep any remaining E2E- audit_log or notification entries
+  await fetch(
+    `${SUPABASE_URL}/rest/v1/audit_log?or=(new_data->>asset_tag.ilike.E2E-*,old_data->>asset_tag.ilike.E2E-*,new_data->>name.ilike.E2E-*,old_data->>name.ilike.E2E-*,new_data->>description.ilike.E2E-*,old_data->>description.ilike.E2E-*)`,
+    { method: 'DELETE', headers }
+  );
+  await fetch(
+    `${SUPABASE_URL}/rest/v1/notifications?or=(title.ilike.*E2E-*,message.ilike.*E2E-*)`,
     { method: 'DELETE', headers }
   );
 }

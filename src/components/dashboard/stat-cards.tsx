@@ -71,13 +71,13 @@ export function StatCards({ stats }: StatCardsProps) {
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(190px,1fr))]">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 xl:gap-3.5">
       {cards.map((card) => {
         const Icon = card.icon;
         return (
           <div
             key={card.label}
-            className={`rounded-[18px] border px-5 py-[18px] ${card.bgClass} ${card.borderClass}`}
+            className={`rounded-[18px] border px-4 py-4 xl:px-5 xl:py-[18px] ${card.bgClass} ${card.borderClass}`}
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-[#5F6F68]">

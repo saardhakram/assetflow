@@ -102,7 +102,7 @@ export function StatusDonutChart({
                     className="h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: seg.color }}
                   />
-                  <span className="truncate text-xs font-medium text-[#1C2B26]">
+                  <span className="text-xs font-medium leading-tight text-[#1C2B26]">
                     {seg.name}
                   </span>
                 </div>

@@ -198,14 +198,14 @@ export function buildDashboardData(input: {
     { key: 'available', name: 'In stock', value: inStockCount, color: CHART_COLORS[1] },
     {
       key: 'under_maintenance',
-      name: 'Under maintenance',
+      name: 'Maintenance',
       value: underMaintenanceCount,
       color: CHART_COLORS[2],
     },
     { key: 'lost', name: 'Lost', value: lostCount, color: CHART_COLORS[3] },
     {
       key: 'retired_disposed',
-      name: 'Retired & Disposed',
+      name: 'Retired',
       value: retiredOrDisposedCount,
       color: CHART_COLORS[4],
     },
