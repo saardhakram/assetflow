@@ -43,7 +43,9 @@ export async function updateSession(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
   const isPublicAuthRoute =
-    pathname.startsWith('/login') || pathname.startsWith('/auth');
+    pathname === '/' ||
+    pathname.startsWith('/login') ||
+    pathname.startsWith('/auth');
 
   const redirectWithCookies = (targetPathname: string) => {
     const url = request.nextUrl.clone();

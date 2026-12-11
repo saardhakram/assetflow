@@ -62,3 +62,15 @@ All demo accounts use the password **`Demo@1234`**:
 | **Manager** | Rohan Sharma | `manager@demo.com` | `/dashboard` |
 | **Technician** | Vikram Nair | `tech@demo.com` | `/maintenance` |
 | **Employee** | Priya Sharma | `priya@demo.com` | `/portal` |
+
+## Photo Credits
+
+Category and hero photographs are stored locally as optimized WebP assets in `public/images/` and are used under the Unsplash and Pexels free-use licenses:
+
+- **Laptops & Workstations** (`public/images/categories/laptop.webp`): Photo by [Philipp Katzenberger](https://unsplash.com/@philippkatzenberger) on [Unsplash](https://unsplash.com)
+- **Monitors & Displays** (`public/images/categories/monitor.webp`): Photo from [Unsplash](https://unsplash.com) (`photo-1593710876123-b497c553f7b0`)
+- **Mobile Devices** (`public/images/categories/smartphone.webp`): Photo by [Austin Distel](https://unsplash.com/@austindistel) on [Unsplash](https://unsplash.com)
+- **Networking Equipment** (`public/images/categories/network-switch.webp`): Photo by [Yuriy Vertikov](https://unsplash.com/@noa69) on [Unsplash](https://unsplash.com)
+- **Office Furniture** (`public/images/categories/office-chair.webp`): Photo #31726674 on [Pexels](https://www.pexels.com/photo/modern-home-office-with-ergonomic-chair-31726674/)
+- **Audio & Peripherals** (`public/images/categories/headset.webp`): Photo by [C D-X](https://unsplash.com/@cdx2) on [Unsplash](https://unsplash.com)
+- **Hero & Login Workspace** (`public/images/hero-workspace.webp`): Photo from [Unsplash](https://unsplash.com) (`photo-1497366216548-37526070297c`)

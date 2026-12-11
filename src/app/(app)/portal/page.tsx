@@ -46,7 +46,7 @@ export default async function PortalPage({
     supabase
       .from('assets_with_value')
       .select(
-        'id, asset_tag, name, category_name, serial_number, status, condition, warranty_expiry'
+        'id, asset_tag, name, category_name, image_url, serial_number, status, condition, warranty_expiry'
       )
       .eq('current_assignee_id', user.id)
       .order('asset_tag'),
@@ -110,6 +110,7 @@ export default async function PortalPage({
         asset_tag: a.asset_tag ?? 'AST',
         name: a.name ?? 'Asset',
         category_name: a.category_name,
+        image_url: a.image_url ?? null,
         serial_number: a.serial_number,
         status: a.status ?? 'assigned',
         condition: a.condition ?? 'good',

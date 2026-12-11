@@ -36,6 +36,7 @@ import {
   type LocationOption,
 } from '@/lib/assets-data';
 import { cn, formatINR, getInitials } from '@/lib/utils';
+import { resolveAssetImageUrl } from '@/lib/asset-images';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -122,10 +123,11 @@ function CategoryAvatarIcon({
   imageUrl: string | null;
   assetName: string;
 }) {
-  if (imageUrl) {
+  const resolvedUrl = resolveAssetImageUrl(imageUrl, categoryName);
+  if (resolvedUrl) {
     return (
       <img
-        src={imageUrl}
+        src={resolvedUrl}
         alt={assetName}
         className="h-10 w-10 shrink-0 rounded-xl border border-[#E5ECE8] object-cover bg-[#F6F9F7]"
       />

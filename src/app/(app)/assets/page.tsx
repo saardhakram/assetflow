@@ -55,7 +55,7 @@ export default async function AssetsPage({
     supabase.from('departments').select('id, name, code').order('name'),
     supabase
       .from('profiles')
-      .select('id, full_name, email, job_title, department_id, is_active, departments(name)')
+      .select('id, full_name, email, job_title, department_id, is_active, departments!profiles_department_id_fkey(name)')
       .eq('is_active', true)
       .order('full_name'),
   ]);

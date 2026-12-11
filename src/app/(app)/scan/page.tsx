@@ -33,7 +33,7 @@ export default async function ScanPage({
   if (userRole === 'admin' || userRole === 'manager') {
     const { data: rawEmployees } = await supabase
       .from('profiles')
-      .select('id, full_name, email, job_title, department_id, is_active, departments(name)')
+      .select('id, full_name, email, job_title, department_id, is_active, departments!profiles_department_id_fkey(name)')
       .eq('is_active', true)
       .order('full_name');
 

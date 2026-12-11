@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { cn, formatDate } from '@/lib/utils';
+import { resolveAssetImageUrl } from '@/lib/asset-images';
 import { RelativeTime } from '@/components/ui/relative-time';
 import {
   PRIORITY_STYLES,
@@ -59,6 +60,7 @@ export interface PortalAssetCard {
   asset_tag: string;
   name: string;
   category_name: string | null;
+  image_url: string | null;
   serial_number: string | null;
   status: string;
   condition: string;
@@ -374,15 +376,28 @@ export function PortalClient({
             {filteredAssets.map((asset) => {
               const needsAck = Boolean(asset.allocation_id && !asset.acknowledged_at);
               const isAcking = ackLoadingId === asset.allocation_id;
+              const cardImageUrl = resolveAssetImageUrl(
+                asset.image_url,
+                asset.category_name
+              );
 
               return (
                 <Card
                   key={asset.id}
                   className={cn(
-                    'flex flex-col justify-between transition-colors',
+                    'flex flex-col justify-between overflow-hidden transition-colors',
                     needsAck && 'border-[#34C79A] ring-1 ring-[#34C79A]/30'
                   )}
                 >
+                  {cardImageUrl && (
+                    <div className="h-32 w-full overflow-hidden border-b border-[#E5ECE8] bg-[#F6F9F7]">
+                      <img
+                        src={cardImageUrl}
+                        alt={asset.name}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  )}
                   <CardHeader className="pb-3">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">

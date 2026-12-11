@@ -35,6 +35,7 @@ import {
   type MaintenanceTicketDetailRow,
 } from '@/lib/assets-data';
 import { cn, formatINR, getInitials } from '@/lib/utils';
+import { resolveAssetImageUrl } from '@/lib/asset-images';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -106,7 +107,7 @@ export function AssetDetailClient({
       supabase
         .from('allocations')
         .select(
-          'id, asset_id, employee_id, assigned_by, returned_to, assigned_at, acknowledged_at, expected_return_date, returned_at, condition_on_assign, condition_on_return, notes, return_notes, employee:profiles!allocations_employee_id_fkey(id, full_name, email, job_title, department_id, departments(name)), assigner:profiles!allocations_assigned_by_fkey(full_name), returner:profiles!allocations_returned_to_fkey(full_name)'
+          'id, asset_id, employee_id, assigned_by, returned_to, assigned_at, acknowledged_at, expected_return_date, returned_at, condition_on_assign, condition_on_return, notes, return_notes, employee:profiles!allocations_employee_id_fkey(id, full_name, email, job_title, department_id, departments!profiles_department_id_fkey(name)), assigner:profiles!allocations_assigned_by_fkey(full_name), returner:profiles!allocations_returned_to_fkey(full_name)'
         )
         .eq('asset_id', initialAsset.id)
         .order('assigned_at', { ascending: false }),
@@ -281,15 +282,19 @@ export function AssetDetailClient({
     asset.warranty_days_remaining !== null
       ? Number(asset.warranty_days_remaining)
       : null;
+  const displayImageUrl = resolveAssetImageUrl(
+    asset.image_url,
+    asset.category_name
+  );
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-4 rounded-[18px] border border-[#E5ECE8] bg-white p-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-start gap-4 min-w-0">
-          {asset.image_url ? (
+          {displayImageUrl ? (
             <img
-              src={asset.image_url}
+              src={displayImageUrl}
               alt={asset.name}
               className="h-16 w-16 shrink-0 rounded-2xl border border-[#E5ECE8] object-cover bg-[#F6F9F7]"
             />
@@ -897,19 +902,26 @@ export function AssetDetailClient({
               </div>
             </CardHeader>
             <CardContent>
-              {asset.image_url ? (
-                <a
-                  href={asset.image_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block overflow-hidden rounded-[14px] border border-[#E5ECE8]"
-                >
-                  <img
-                    src={asset.image_url}
-                    alt={asset.name}
-                    className="aspect-[4/3] w-full object-cover transition-transform hover:scale-[1.02]"
-                  />
-                </a>
+              {displayImageUrl ? (
+                <div className="space-y-2">
+                  <a
+                    href={displayImageUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block overflow-hidden rounded-[14px] border border-[#E5ECE8]"
+                  >
+                    <img
+                      src={displayImageUrl}
+                      alt={asset.name}
+                      className="aspect-[4/3] w-full object-cover transition-transform hover:scale-[1.02]"
+                    />
+                  </a>
+                  {!asset.image_url && (
+                    <p className="text-[11px] font-medium text-[#5F6F68]">
+                      Category photo · Upload a custom photo anytime
+                    </p>
+                  )}
+                </div>
               ) : (
                 <div className="flex aspect-[4/3] flex-col items-center justify-center rounded-[14px] border border-dashed border-[#D5E0DA] bg-[#F6F9F7] px-4 text-center">
                   <Camera className="h-6 w-6 text-[#5F6F68]" />

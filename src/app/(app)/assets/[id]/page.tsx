@@ -54,7 +54,7 @@ export default async function AssetDetailPage({
       supabase
         .from('allocations')
         .select(
-          'id, asset_id, employee_id, assigned_by, returned_to, assigned_at, acknowledged_at, expected_return_date, returned_at, condition_on_assign, condition_on_return, notes, return_notes, employee:profiles!allocations_employee_id_fkey(id, full_name, email, job_title, department_id, departments(name)), assigner:profiles!allocations_assigned_by_fkey(full_name), returner:profiles!allocations_returned_to_fkey(full_name)'
+          'id, asset_id, employee_id, assigned_by, returned_to, assigned_at, acknowledged_at, expected_return_date, returned_at, condition_on_assign, condition_on_return, notes, return_notes, employee:profiles!allocations_employee_id_fkey(id, full_name, email, job_title, department_id, departments!profiles_department_id_fkey(name)), assigner:profiles!allocations_assigned_by_fkey(full_name), returner:profiles!allocations_returned_to_fkey(full_name)'
         )
         .eq('asset_id', params.id)
         .order('assigned_at', { ascending: false }),
@@ -77,7 +77,7 @@ export default async function AssetDetailPage({
         ? supabase
             .from('profiles')
             .select(
-              'id, full_name, email, job_title, department_id, is_active, departments(name)'
+              'id, full_name, email, job_title, department_id, is_active, departments!profiles_department_id_fkey(name)'
             )
             .eq('is_active', true)
             .order('full_name')

@@ -23,6 +23,7 @@ import { createClient } from '@/lib/supabase/client';
 import type { UserRole } from '@/lib/auth';
 import type { EmployeeOption } from '@/lib/assets-data';
 import { cn } from '@/lib/utils';
+import { resolveAssetImageUrl } from '@/lib/asset-images';
 import { RelativeTime } from '@/components/ui/relative-time';
 import {
   PROBLEM_TYPE_CHIPS,
@@ -447,6 +448,21 @@ export function ScanClient({
         <>
           <Card className="border-[#34C79A]/60">
             <CardHeader className="pb-3">
+              {(() => {
+                const scanImg = resolveAssetImageUrl(
+                  asset.image_url,
+                  asset.category_name
+                );
+                return scanImg ? (
+                  <div className="mb-3 h-36 w-full overflow-hidden rounded-xl border border-[#E5ECE8] bg-[#F6F9F7]">
+                    <img
+                      src={scanImg}
+                      alt={asset.name}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                ) : null;
+              })()}
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <span className="font-mono text-xs font-bold text-[#087F5B]">
