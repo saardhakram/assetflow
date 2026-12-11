@@ -17,6 +17,7 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  LabelList,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -121,6 +122,15 @@ export function AnalyticsClient({ data }: AnalyticsClientProps) {
       : 0;
   const inStockShare =
     activeUtilizationPool > 0 ? 100 - assignedShare : 0;
+
+  const maxCategoryRisk = categoryRisk.reduce(
+    (max, item) => Math.max(max, item.avgRiskPercent),
+    0
+  );
+  const riskAxisMax = Math.min(
+    100,
+    Math.max(20, Math.ceil((maxCategoryRisk + 5) / 5) * 5)
+  );
 
   return (
     <div className="space-y-4">
@@ -716,7 +726,7 @@ export function AnalyticsClient({ data }: AnalyticsClientProps) {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={categoryRisk}
-                  margin={{ top: 10, right: 16, left: -12, bottom: 4 }}
+                  margin={{ top: 24, right: 16, left: -12, bottom: 4 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#E5ECE8" vertical={false} />
                   <XAxis
@@ -726,7 +736,7 @@ export function AnalyticsClient({ data }: AnalyticsClientProps) {
                     tickLine={false}
                   />
                   <YAxis
-                    domain={[0, 100]}
+                    domain={[0, riskAxisMax]}
                     tickFormatter={(v) => `${v}%`}
                     tick={{ fill: '#5F6F68', fontSize: 12 }}
                     axisLine={false}
@@ -747,6 +757,12 @@ export function AnalyticsClient({ data }: AnalyticsClientProps) {
                     }}
                   />
                   <Bar dataKey="avgRiskPercent" radius={[8, 8, 0, 0]} maxBarSize={52}>
+                    <LabelList
+                      dataKey="avgRiskPercent"
+                      position="top"
+                      formatter={(v: unknown) => `${v ?? 0}%`}
+                      style={{ fill: '#1C2B26', fontSize: 12, fontWeight: 600 }}
+                    />
                     {categoryRisk.map((entry) => (
                       <Cell
                         key={entry.code}

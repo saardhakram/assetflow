@@ -34,6 +34,21 @@ function formatCellValue(value: unknown, columnName: string): string {
   if (value === null || value === undefined) return '—';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
 
+  if (Array.isArray(value)) {
+    if (value.length === 0) return '—';
+    return value
+      .map((item) =>
+        typeof item === 'string' || typeof item === 'number'
+          ? String(item)
+          : JSON.stringify(item)
+      )
+      .join(', ');
+  }
+
+  if (/percent$/i.test(columnName) && typeof value === 'number') {
+    return `${value}%`;
+  }
+
   if (isMoneyColumn(columnName)) {
     const num =
       typeof value === 'number'
@@ -57,10 +72,50 @@ function formatCellValue(value: unknown, columnName: string): string {
   return String(value);
 }
 
+const COLUMN_PRIORITY = [
+  'asset_tag',
+  'name',
+  'full_name',
+  'risk_percent',
+  'risk_level',
+  'top_reasons',
+  'reasons',
+  'category_name',
+  'category_code',
+  'department_name',
+  'assignee_name',
+  'status',
+  'repairs_total',
+  'repair_count',
+];
+
+function orderColumns(keys: string[]): string[] {
+  return [...keys].sort((a, b) => {
+    const ia = COLUMN_PRIORITY.indexOf(a);
+    const ib = COLUMN_PRIORITY.indexOf(b);
+    if (ia !== -1 && ib !== -1) return ia - ib;
+    if (ia !== -1) return -1;
+    if (ib !== -1) return 1;
+    return 0;
+  });
+}
+
+const COLUMN_LABEL_MAP: Record<string, string> = {
+  asset_tag: 'Asset tag',
+  risk_percent: 'Risk %',
+  risk_level: 'Risk level',
+  top_reasons: 'Top reasons',
+  depreciation_percent: 'Depreciation %',
+  repairs_total: 'Total repairs',
+  repairs_6m: 'Repairs (6m)',
+  category_code: 'Category',
+};
+
 function formatColumnHeader(key: string): string {
-  return key
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, (c) => c.toUpperCase());
+  if (COLUMN_LABEL_MAP[key]) return COLUMN_LABEL_MAP[key];
+  const words = key.replace(/_/g, ' ').trim();
+  if (!words) return key;
+  return words.charAt(0).toUpperCase() + words.slice(1).toLowerCase();
 }
 
 export function AskAiBar() {
@@ -117,7 +172,9 @@ export function AskAiBar() {
   };
 
   const columns =
-    result && result.rows.length > 0 ? Object.keys(result.rows[0]) : [];
+    result && result.rows.length > 0
+      ? orderColumns(Object.keys(result.rows[0]))
+      : [];
 
   return (
     <div className="rounded-[18px] border border-[#E5ECE8] bg-white px-3.5 py-2.5">
@@ -236,14 +293,21 @@ export function AskAiBar() {
                 <tbody className="divide-y divide-[#E5ECE8]">
                   {result.rows.map((row, idx) => (
                     <tr key={idx} className="hover:bg-[#F6F9F7]/60">
-                      {columns.map((col) => (
-                        <td
-                          key={col}
-                          className="whitespace-nowrap px-3 py-2 text-[#1C2B26]"
-                        >
-                          {formatCellValue(row[col], col)}
-                        </td>
-                      ))}
+                      {columns.map((col) => {
+                        const isArrayCell = Array.isArray(row[col]);
+                        return (
+                          <td
+                            key={col}
+                            className={
+                              isArrayCell
+                                ? 'min-w-[200px] max-w-[340px] px-3 py-2 text-[#1C2B26]'
+                                : 'whitespace-nowrap px-3 py-2 text-[#1C2B26]'
+                            }
+                          >
+                            {formatCellValue(row[col], col)}
+                          </td>
+                        );
+                      })}
                     </tr>
                   ))}
                 </tbody>

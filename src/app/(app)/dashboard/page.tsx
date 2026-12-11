@@ -161,16 +161,16 @@ export default async function DashboardPage() {
 
       {/* Charts Row: Status Donut + Category Bars + Repair Spend */}
       <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12">
-        <div className="lg:col-span-4">
+        <div className="min-w-0 lg:col-span-4">
           <StatusDonutChart
             segments={dashboard.statusSegments}
             totalAssets={dashboard.stats.totalAssets}
           />
         </div>
-        <div className="lg:col-span-4">
+        <div className="min-w-0 lg:col-span-4">
           <CategoryBarChart categories={dashboard.categoryCounts} />
         </div>
-        <div className="lg:col-span-4">
+        <div className="min-w-0 lg:col-span-4">
           <RepairSpendChart
             data={dashboard.monthlyRepairSpend}
             actualTotal={dashboard.repairSpendTotals.actualTotal}
@@ -181,7 +181,7 @@ export default async function DashboardPage() {
 
       {/* Needs Attention + Recent Activity */}
       <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12">
-        <div className="lg:col-span-6">
+        <div className="min-w-0 lg:col-span-6">
           <NeedsAttentionCard
             overdueReturns={dashboard.overdueReturns}
             expiringWarranties={dashboard.expiringWarranties}
@@ -189,7 +189,7 @@ export default async function DashboardPage() {
             topAssetTip={topAssetTip}
           />
         </div>
-        <div className="lg:col-span-6">
+        <div className="min-w-0 lg:col-span-6">
           <RecentActivityCard items={dashboard.recentActivity} />
         </div>
       </div>

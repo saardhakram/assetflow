@@ -33,8 +33,8 @@ export function StatusDonutChart({
           Live distribution across all tracked inventory
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-1 flex-col justify-between gap-3 p-4 pt-1 sm:flex-row sm:items-center">
-        <div className="relative mx-auto h-[165px] w-[165px] shrink-0">
+      <CardContent className="flex flex-1 flex-wrap items-center justify-center gap-3 p-4 pt-1">
+        <div className="relative mx-auto h-[140px] w-[140px] shrink-0">
           {totalAssets === 0 ? (
             <div className="flex h-full items-center justify-center text-xs text-[#5F6F68]">
               No asset records
@@ -49,8 +49,8 @@ export function StatusDonutChart({
                     nameKey="name"
                     cx="50%"
                     cy="50%"
-                    innerRadius={48}
-                    outerRadius={70}
+                    innerRadius={42}
+                    outerRadius={62}
                     paddingAngle={2}
                     stroke="#FFFFFF"
                     strokeWidth={2}
@@ -88,16 +88,16 @@ export function StatusDonutChart({
         </div>
 
         {/* Status Legend */}
-        <div className="flex-1 space-y-1.5">
+        <div className="w-full min-w-[165px] flex-1 space-y-1.5">
           {segments.map((seg) => {
             const pct =
               totalAssets > 0 ? Math.round((seg.value / totalAssets) * 100) : 0;
             return (
               <div
                 key={seg.key}
-                className="flex items-center justify-between gap-2 rounded-lg bg-[#F6F9F7] px-2.5 py-1.5"
+                className="flex min-w-0 items-center justify-between gap-2 rounded-lg bg-[#F6F9F7] px-2.5 py-1.5"
               >
-                <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex min-w-0 items-center gap-2">
                   <span
                     className="h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: seg.color }}
@@ -106,11 +106,11 @@ export function StatusDonutChart({
                     {seg.name}
                   </span>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
                   <span className="text-xs font-bold text-[#1C2B26]">
                     {seg.value}
                   </span>
-                  <span className="w-8 text-right text-[11px] text-[#5F6F68]">
+                  <span className="min-w-[2.1rem] text-right text-[11px] text-[#5F6F68]">
                     {pct}%
                   </span>
                 </div>
