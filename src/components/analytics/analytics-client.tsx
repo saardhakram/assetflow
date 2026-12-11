@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import {
+  Activity,
   AlertTriangle,
   BarChart3,
   Building2,
@@ -32,6 +33,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { StatusChip } from '@/components/ui/status-chip';
+import { RiskBadge } from '@/components/ui/risk-badge';
 import { formatINR, formatINRCompact } from '@/lib/utils';
 import type { AnalyticsViewModel } from '@/lib/analytics-data';
 
@@ -53,6 +55,7 @@ export function AnalyticsClient({ data }: AnalyticsClientProps) {
     isManagerScoped,
     summary,
     categoryDepreciation,
+    categoryRisk,
     monthlyRepairSpend,
     departmentSpend,
     topRepairedAssets,
@@ -692,6 +695,78 @@ export function AnalyticsClient({ data }: AnalyticsClientProps) {
         </Card>
       </div>
 
+      {/* Row 2.5: Average Failure Risk by Category */}
+      <Card>
+        <CardHeader className="p-5 pb-3">
+          <CardTitle className="flex items-center gap-2">
+            <Activity className="h-4 w-4 text-[#B23A0E]" />
+            Average failure risk by category
+          </CardTitle>
+          <CardDescription>
+            Mean 90-day ML failure probability (%) across active assets in each category
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="p-5 pt-0">
+          {categoryRisk.length === 0 ? (
+            <div className="flex h-[220px] items-center justify-center rounded-xl border border-dashed border-[#E5ECE8] bg-[#F6F9F7] text-xs text-[#5F6F68]">
+              No active assets scored for failure risk in this scope.
+            </div>
+          ) : (
+            <div className="h-[240px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={categoryRisk}
+                  margin={{ top: 10, right: 16, left: -12, bottom: 4 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E5ECE8" vertical={false} />
+                  <XAxis
+                    dataKey="name"
+                    tick={{ fill: '#5F6F68', fontSize: 12 }}
+                    axisLine={{ stroke: '#E5ECE8' }}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    domain={[0, 100]}
+                    tickFormatter={(v) => `${v}%`}
+                    tick={{ fill: '#5F6F68', fontSize: 12 }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip
+                    formatter={(value, _name, item) => [
+                      `${Number(value ?? 0)}% (${item?.payload?.assetCount ?? 0} assets)`,
+                      'Avg failure risk',
+                    ]}
+                    contentStyle={{
+                      backgroundColor: '#FFFFFF',
+                      border: '1px solid #E5ECE8',
+                      borderRadius: '12px',
+                      fontSize: '12px',
+                      color: '#1C2B26',
+                      boxShadow: 'none',
+                    }}
+                  />
+                  <Bar dataKey="avgRiskPercent" radius={[8, 8, 0, 0]} maxBarSize={52}>
+                    {categoryRisk.map((entry) => (
+                      <Cell
+                        key={entry.code}
+                        fill={
+                          entry.avgRiskPercent >= 55
+                            ? '#F2805A'
+                            : entry.avgRiskPercent >= 30
+                              ? '#F5C24B'
+                              : '#34C79A'
+                        }
+                      />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
       {/* Row 3: Top 10 Most-Repaired Assets */}
       <Card>
         <CardHeader className="p-5 pb-3">
@@ -727,6 +802,7 @@ export function AnalyticsClient({ data }: AnalyticsClientProps) {
                     <th className="pb-2.5 font-medium">Category</th>
                     <th className="pb-2.5 font-medium">Department</th>
                     <th className="pb-2.5 font-medium">Status</th>
+                    <th className="pb-2.5 font-medium">Risk</th>
                     <th className="pb-2.5 font-medium text-right">Repairs</th>
                     <th className="pb-2.5 font-medium text-right">Repair Spend</th>
                     <th className="pb-2.5 font-medium text-right">Book Value</th>
@@ -760,6 +836,18 @@ export function AnalyticsClient({ data }: AnalyticsClientProps) {
                       </td>
                       <td className="py-3 pr-3">
                         <StatusChip status={asset.status} />
+                      </td>
+                      <td className="py-3 pr-3">
+                        {asset.riskPercent !== null ? (
+                          <RiskBadge
+                            level={asset.riskLevel}
+                            percent={asset.riskPercent}
+                            showPercent
+                            size="sm"
+                          />
+                        ) : (
+                          <span className="text-xs text-[#5F6F68]">—</span>
+                        )}
                       </td>
                       <td className="py-3 pr-3 text-right font-semibold text-[#1C2B26]">
                         {asset.repairCount}

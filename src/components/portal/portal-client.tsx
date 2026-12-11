@@ -51,6 +51,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { StatusChip, type AssetChipStatus } from '@/components/ui/status-chip';
+import { RiskBadge } from '@/components/ui/risk-badge';
 import { Textarea } from '@/components/ui/textarea';
 
 export interface PortalAssetCard {
@@ -65,6 +66,8 @@ export interface PortalAssetCard {
   allocation_id: string | null;
   assigned_at: string | null;
   acknowledged_at: string | null;
+  risk_percent: number | null;
+  risk_level: string | null;
 }
 
 export interface PortalTicketItem {
@@ -394,9 +397,19 @@ export function PortalClient({
                           {asset.serial_number ? ` · SN ${asset.serial_number}` : ''}
                         </CardDescription>
                       </div>
-                      <StatusChip
-                        status={(asset.status || 'assigned') as AssetChipStatus}
-                      />
+                      <div className="flex shrink-0 flex-col items-end gap-1.5">
+                        <StatusChip
+                          status={(asset.status || 'assigned') as AssetChipStatus}
+                        />
+                        {asset.risk_percent !== null && (
+                          <RiskBadge
+                            level={asset.risk_level}
+                            percent={asset.risk_percent}
+                            showPercent
+                            size="sm"
+                          />
+                        )}
+                      </div>
                     </div>
                   </CardHeader>
 

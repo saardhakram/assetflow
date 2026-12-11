@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  Activity,
   AlertTriangle,
   ArrowLeft,
   ArrowLeftRight,
@@ -43,6 +44,8 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { StatusChip, type AssetChipStatus } from '@/components/ui/status-chip';
+import { RiskBadge, type RiskLevel } from '@/components/ui/risk-badge';
+import type { AssetRiskDetail } from '@/app/(app)/assets/[id]/page';
 import {
   AssignAssetModal,
   CheckInAssetModal,
@@ -57,6 +60,7 @@ interface AssetDetailClientProps {
   initialAllocations: AllocationDetailRow[];
   initialTickets: MaintenanceTicketDetailRow[];
   initialAuditLogs: AssetAuditLogRow[];
+  initialRisk: AssetRiskDetail | null;
   employees: EmployeeOption[];
   userRole: UserRole;
   userDepartmentId: string | null;
@@ -67,6 +71,7 @@ export function AssetDetailClient({
   initialAllocations,
   initialTickets,
   initialAuditLogs,
+  initialRisk,
   employees,
   userRole,
   userDepartmentId,
@@ -81,6 +86,7 @@ export function AssetDetailClient({
     useState<MaintenanceTicketDetailRow[]>(initialTickets);
   const [auditLogs, setAuditLogs] =
     useState<AssetAuditLogRow[]>(initialAuditLogs);
+  const [riskScore, setRiskScore] = useState<AssetRiskDetail | null>(initialRisk);
 
   const [assignOpen, setAssignOpen] = useState(false);
   const [checkInOpen, setCheckInOpen] = useState(false);
@@ -91,7 +97,7 @@ export function AssetDetailClient({
   const refreshDetail = useCallback(async () => {
     const supabase = createClient();
 
-    const [assetRes, allocRes, ticketsRes, auditRes] = await Promise.all([
+    const [assetRes, allocRes, ticketsRes, auditRes, riskRes] = await Promise.all([
       supabase
         .from('assets_with_value')
         .select('*')
@@ -119,6 +125,11 @@ export function AssetDetailClient({
         .eq('table_name', 'assets')
         .eq('record_id', initialAsset.id)
         .order('created_at', { ascending: false }),
+      supabase
+        .from('asset_risk_scores')
+        .select('risk_percent, risk_level, top_reasons')
+        .eq('asset_id', initialAsset.id)
+        .maybeSingle(),
     ]);
 
     if (assetRes.data) {
@@ -132,6 +143,15 @@ export function AssetDetailClient({
     }
     if (auditRes.data) {
       setAuditLogs(auditRes.data as unknown as AssetAuditLogRow[]);
+    }
+    if (riskRes.data) {
+      setRiskScore({
+        risk_percent: Number(riskRes.data.risk_percent ?? 0),
+        risk_level: (riskRes.data.risk_level ?? 'low') as RiskLevel,
+        top_reasons: riskRes.data.top_reasons ?? [],
+      });
+    } else {
+      setRiskScore(null);
     }
   }, [initialAsset.id]);
 
@@ -630,6 +650,83 @@ export function AssetDetailClient({
 
         {/* Right Column */}
         <div className="space-y-6 lg:col-span-4">
+          {/* Failure Risk Card */}
+          <Card>
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FFF6DC] text-[#8A5A00]">
+                    <Activity className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <CardTitle>Failure risk</CardTitle>
+                    <CardDescription>
+                      ML prediction: chance of needing repair in the next 90 days
+                    </CardDescription>
+                  </div>
+                </div>
+                {riskScore && <RiskBadge level={riskScore.risk_level} />}
+              </div>
+            </CardHeader>
+            <CardContent>
+              {riskScore ? (
+                <div className="space-y-3">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-3xl font-bold tracking-tight text-[#1C2B26]">
+                      {riskScore.risk_percent}%
+                    </span>
+                    <span className="text-xs font-medium text-[#5F6F68]">
+                      90-day repair probability
+                    </span>
+                  </div>
+
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#EEF1F0]">
+                    <div
+                      className={cn(
+                        'h-full rounded-full transition-all',
+                        riskScore.risk_level === 'high'
+                          ? 'bg-[#F2805A]'
+                          : riskScore.risk_level === 'medium'
+                            ? 'bg-[#F5C24B]'
+                            : 'bg-[#34C79A]'
+                      )}
+                      style={{
+                        width: `${Math.min(100, Math.max(0, riskScore.risk_percent))}%`,
+                      }}
+                    />
+                  </div>
+
+                  {riskScore.top_reasons.length > 0 ? (
+                    <div className="rounded-xl border border-[#E5ECE8] bg-[#F6F9F7] p-3">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#5F6F68]">
+                        Top risk drivers
+                      </p>
+                      <ul className="mt-1.5 space-y-1">
+                        {riskScore.top_reasons.map((reason) => (
+                          <li
+                            key={reason}
+                            className="flex items-start gap-2 text-xs text-[#1C2B26]"
+                          >
+                            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#5F6F68]" />
+                            <span>{reason}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-[#5F6F68]">
+                      No major failure-risk drivers flagged.
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <p className="text-xs text-[#5F6F68]">
+                  Failure-risk prediction is only calculated for active assets.
+                </p>
+              )}
+            </CardContent>
+          </Card>
+
           {/* Current Holder Card */}
           <Card>
             <CardHeader className="pb-3">

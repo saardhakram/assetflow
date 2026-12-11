@@ -36,6 +36,7 @@ export default async function PortalPage({
     { data: rawRequests },
     { data: rawTickets },
     { data: categories },
+    { data: rawRiskScores },
   ] = await Promise.all([
     supabase
       .from('profiles')
@@ -68,6 +69,10 @@ export default async function PortalPage({
       )
       .order('opened_at', { ascending: false }),
     supabase.from('categories').select('id, name').order('name'),
+    supabase
+      .from('asset_risk_scores')
+      .select('asset_id, risk_percent, risk_level')
+      .eq('current_assignee_id', user.id),
   ]);
 
   const allocByAssetId = new Map<
@@ -82,10 +87,24 @@ export default async function PortalPage({
     });
   }
 
+  const riskByAssetId = new Map<
+    string,
+    { risk_percent: number; risk_level: string }
+  >();
+  for (const r of rawRiskScores ?? []) {
+    if (r.asset_id) {
+      riskByAssetId.set(r.asset_id, {
+        risk_percent: Number(r.risk_percent ?? 0),
+        risk_level: r.risk_level ?? 'low',
+      });
+    }
+  }
+
   const initialAssets: PortalAssetCard[] = (rawAssets ?? [])
     .filter((a): a is typeof a & { id: string } => Boolean(a.id))
     .map((a) => {
       const alloc = allocByAssetId.get(a.id);
+      const risk = riskByAssetId.get(a.id);
       return {
         id: a.id,
         asset_tag: a.asset_tag ?? 'AST',
@@ -98,6 +117,8 @@ export default async function PortalPage({
         allocation_id: alloc?.id ?? null,
         assigned_at: alloc?.assigned_at ?? null,
         acknowledged_at: alloc?.acknowledged_at ?? null,
+        risk_percent: risk?.risk_percent ?? null,
+        risk_level: risk?.risk_level ?? null,
       };
     });
 

@@ -14,6 +14,10 @@ import { CategoryBarChart } from '@/components/dashboard/category-bar-chart';
 import { NeedsAttentionCard } from '@/components/dashboard/needs-attention-card';
 import { RepairSpendChart } from '@/components/dashboard/repair-spend-chart';
 import { RecentActivityCard } from '@/components/dashboard/recent-activity-card';
+import {
+  AtRiskAssetsCard,
+  type AtRiskAssetItem,
+} from '@/components/dashboard/at-risk-assets-card';
 import { getCachedTopFlaggedTip } from '@/lib/ai-tip-cache';
 
 export const dynamic = 'force-dynamic';
@@ -28,6 +32,7 @@ export default async function DashboardPage() {
     overdueRes,
     ticketsRes,
     auditRes,
+    riskRes,
   ] = await Promise.all([
     supabase
       .from('assets_with_value')
@@ -54,6 +59,11 @@ export default async function DashboardPage() {
       )
       .order('created_at', { ascending: false })
       .limit(120),
+    supabase
+      .from('asset_risk_scores')
+      .select('asset_id, asset_tag, name, risk_percent, risk_level, top_reasons')
+      .order('risk_percent', { ascending: false })
+      .limit(5),
   ]);
 
   const dashboard = buildDashboardData({
@@ -63,6 +73,25 @@ export default async function DashboardPage() {
     tickets: (ticketsRes.data ?? []) as TicketRow[],
     auditLogs: (auditRes.data ?? []) as AuditLogRow[],
   });
+
+  const holderByAssetId = new Map<string, string | null>();
+  for (const a of (assetsRes.data ?? []) as AssetRow[]) {
+    if (a.id) {
+      holderByAssetId.set(a.id, a.assignee_name ?? null);
+    }
+  }
+
+  const atRiskAssets: AtRiskAssetItem[] = (riskRes.data ?? [])
+    .filter((r) => Boolean(r.asset_id))
+    .map((r) => ({
+      assetId: r.asset_id as string,
+      assetTag: r.asset_tag ?? '—',
+      name: r.name ?? 'Unnamed asset',
+      holderName: holderByAssetId.get(r.asset_id as string) ?? null,
+      riskPercent: Number(r.risk_percent ?? 0),
+      riskLevel: r.risk_level ?? 'low',
+      firstReason: r.top_reasons?.[0] ?? null,
+    }));
 
   let topAssetTip: { assetTag: string; tip: string } | null = null;
   const topOverdue = dashboard.overdueReturns[0];
@@ -164,6 +193,9 @@ export default async function DashboardPage() {
           <RecentActivityCard items={dashboard.recentActivity} />
         </div>
       </div>
+
+      {/* At-risk Assets */}
+      <AtRiskAssetsCard items={atRiskAssets} />
     </div>
   );
 }

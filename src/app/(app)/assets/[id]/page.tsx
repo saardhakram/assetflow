@@ -10,6 +10,13 @@ import {
   type MaintenanceTicketDetailRow,
 } from '@/lib/assets-data';
 import { AssetDetailClient } from '@/components/assets/asset-detail-client';
+import type { RiskLevel } from '@/components/ui/risk-badge';
+
+export interface AssetRiskDetail {
+  risk_percent: number;
+  risk_level: RiskLevel;
+  top_reasons: string[];
+}
 
 export const dynamic = 'force-dynamic';
 
@@ -37,7 +44,7 @@ export default async function AssetDetailPage({
   const userDepartmentId = profile?.department_id ?? null;
   const canManage = userRole === 'admin' || userRole === 'manager';
 
-  const [assetRes, allocRes, ticketsRes, auditRes, employeesRes] =
+  const [assetRes, allocRes, ticketsRes, auditRes, employeesRes, riskRes] =
     await Promise.all([
       supabase
         .from('assets_with_value')
@@ -75,6 +82,11 @@ export default async function AssetDetailPage({
             .eq('is_active', true)
             .order('full_name')
         : Promise.resolve({ data: [] }),
+      supabase
+        .from('asset_risk_scores')
+        .select('risk_percent, risk_level, top_reasons')
+        .eq('asset_id', params.id)
+        .maybeSingle(),
     ]);
 
   if (!assetRes.data) {
@@ -96,6 +108,14 @@ export default async function AssetDetailPage({
     };
   });
 
+  const initialRisk: AssetRiskDetail | null = riskRes.data
+    ? {
+        risk_percent: Number(riskRes.data.risk_percent ?? 0),
+        risk_level: (riskRes.data.risk_level ?? 'low') as RiskLevel,
+        top_reasons: riskRes.data.top_reasons ?? [],
+      }
+    : null;
+
   return (
     <AssetDetailClient
       initialAsset={assetRes.data as unknown as AssetWithValueRow}
@@ -106,6 +126,7 @@ export default async function AssetDetailPage({
         (ticketsRes.data ?? []) as unknown as MaintenanceTicketDetailRow[]
       }
       initialAuditLogs={(auditRes.data ?? []) as unknown as AssetAuditLogRow[]}
+      initialRisk={initialRisk}
       employees={employees}
       userRole={userRole}
       userDepartmentId={userDepartmentId}

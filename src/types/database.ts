@@ -827,6 +827,43 @@ export type Database = {
       }
     }
     Views: {
+      asset_risk_scores: {
+        Row: {
+          age_ratio: number | null
+          asset_id: string | null
+          asset_tag: string | null
+          category_code: string | null
+          condition_score: number | null
+          current_assignee_id: string | null
+          department_id: string | null
+          handovers: number | null
+          name: string | null
+          repairs_6m: number | null
+          repairs_total: number | null
+          risk_level: string | null
+          risk_percent: number | null
+          status: Database["public"]["Enums"]["asset_status"] | null
+          top_reasons: string[] | null
+          warranty_expired: boolean | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "assets_current_assignee_id_fkey"
+            columns: ["current_assignee_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assets_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       assets_with_value: {
         Row: {
           accumulated_depreciation: number | null
@@ -915,10 +952,6 @@ export type Database = {
       }
     }
     Functions: {
-      run_readonly_ai_query: {
-        Args: { sql_query: string }
-        Returns: Json
-      }
       assign_asset: {
         Args: {
           asset_id: string
@@ -982,6 +1015,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      run_readonly_ai_query: { Args: { sql_query: string }; Returns: Json }
       transfer_asset: {
         Args: {
           asset_id: string

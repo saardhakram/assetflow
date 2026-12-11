@@ -47,6 +47,20 @@ export interface AnalyticsTicketRow {
   opened_at: string;
 }
 
+export interface AnalyticsRiskRow {
+  asset_id: string | null;
+  category_code: string | null;
+  risk_percent: number | null;
+  risk_level: string | null;
+}
+
+export interface CategoryRiskItem {
+  code: string;
+  name: string;
+  assetCount: number;
+  avgRiskPercent: number;
+}
+
 export interface CategoryDepreciationItem {
   categoryId: string;
   name: string;
@@ -92,6 +106,8 @@ export interface TopRepairedAssetItem {
   currentValue: number;
   considerReplacing: boolean;
   replacementReason: string | null;
+  riskPercent: number | null;
+  riskLevel: string | null;
 }
 
 export interface UtilizationSegment {
@@ -135,6 +151,7 @@ export interface AnalyticsViewModel {
     considerReplacingCount: number;
   };
   categoryDepreciation: CategoryDepreciationItem[];
+  categoryRisk: CategoryRiskItem[];
   monthlyRepairSpend: MonthlyRepairSpendItem[];
   departmentSpend: DepartmentSpendItem[];
   topRepairedAssets: TopRepairedAssetItem[];
@@ -161,6 +178,7 @@ export function buildAnalyticsData(input: {
   categories: AnalyticsCategoryRow[];
   departments: AnalyticsDepartmentRow[];
   tickets: AnalyticsTicketRow[];
+  riskScores?: AnalyticsRiskRow[];
   scopeLabel: string;
   isManagerScoped: boolean;
   now?: Date;
@@ -170,6 +188,7 @@ export function buildAnalyticsData(input: {
     categories,
     departments,
     tickets,
+    riskScores = [],
     scopeLabel,
     isManagerScoped,
     now = new Date(),
@@ -394,6 +413,13 @@ export function buildAnalyticsData(input: {
     .filter((d) => d.assetCount > 0 || d.totalSpend > 0)
     .sort((a, b) => b.totalSpend - a.totalSpend);
 
+  const riskByAssetId = new Map<string, AnalyticsRiskRow>();
+  for (const r of riskScores) {
+    if (r.asset_id) {
+      riskByAssetId.set(r.asset_id, r);
+    }
+  }
+
   // 5. Top 10 most-repaired assets with "Consider replacing" badge
   const evaluatedAssets: TopRepairedAssetItem[] = assets
     .filter((a): a is AnalyticsAssetRow & { id: string } => Boolean(a.id))
@@ -420,6 +446,8 @@ export function buildAnalyticsData(input: {
         replacementReason = 'Repair cost ≥ 40% of purchase cost';
       }
 
+      const risk = riskByAssetId.get(a.id);
+
       return {
         id: a.id,
         assetTag: a.asset_tag ?? '—',
@@ -433,6 +461,11 @@ export function buildAnalyticsData(input: {
         currentValue,
         considerReplacing,
         replacementReason,
+        riskPercent:
+          risk?.risk_percent !== null && risk?.risk_percent !== undefined
+            ? Number(risk.risk_percent)
+            : null,
+        riskLevel: risk?.risk_level ?? null,
       };
     });
 
@@ -475,7 +508,29 @@ export function buildAnalyticsData(input: {
       : []),
   ];
 
-  // 7. CSV rows for export
+  // 7. Average failure risk by category
+  const categoryNameByCode = new Map<string, string>();
+  for (const c of categories) {
+    categoryNameByCode.set(c.code, c.name);
+  }
+  const riskAggByCat = new Map<string, { sum: number; count: number }>();
+  for (const r of riskScores) {
+    const code = r.category_code ?? 'OTHER';
+    const current = riskAggByCat.get(code) ?? { sum: 0, count: 0 };
+    current.sum += Number(r.risk_percent ?? 0);
+    current.count += 1;
+    riskAggByCat.set(code, current);
+  }
+  const categoryRisk: CategoryRiskItem[] = Array.from(riskAggByCat.entries())
+    .map(([code, agg]) => ({
+      code,
+      name: categoryNameByCode.get(code) ?? code,
+      assetCount: agg.count,
+      avgRiskPercent: agg.count > 0 ? Math.round(agg.sum / agg.count) : 0,
+    }))
+    .sort((a, b) => b.avgRiskPercent - a.avgRiskPercent);
+
+  // 8. CSV rows for export
   const evaluatedById = new Map(evaluatedAssets.map((e) => [e.id, e]));
   const csvRows: AnalyticsCsvRow[] = assets.map((a) => {
     const evaluated = a.id ? evaluatedById.get(a.id) : undefined;
@@ -519,6 +574,7 @@ export function buildAnalyticsData(input: {
       considerReplacingCount,
     },
     categoryDepreciation,
+    categoryRisk,
     monthlyRepairSpend,
     departmentSpend,
     topRepairedAssets,

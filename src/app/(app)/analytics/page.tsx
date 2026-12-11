@@ -6,6 +6,7 @@ import {
   type AnalyticsAssetRow,
   type AnalyticsCategoryRow,
   type AnalyticsDepartmentRow,
+  type AnalyticsRiskRow,
   type AnalyticsTicketRow,
 } from '@/lib/analytics-data';
 import { AnalyticsClient } from '@/components/analytics/analytics-client';
@@ -57,6 +58,7 @@ export default async function AnalyticsPage() {
   let departments: AnalyticsDepartmentRow[] = [];
   let categories: AnalyticsCategoryRow[] = [];
   let tickets: AnalyticsTicketRow[] = [];
+  let riskScores: AnalyticsRiskRow[] = [];
 
   if (!isManager || managerDeptId) {
     let assetsQuery = supabase
@@ -70,12 +72,17 @@ export default async function AnalyticsPage() {
       .select('id, name, code, budget')
       .order('name');
 
+    let riskQuery = supabase
+      .from('asset_risk_scores')
+      .select('asset_id, category_code, risk_percent, risk_level');
+
     if (isManager && managerDeptId) {
       assetsQuery = assetsQuery.eq('department_id', managerDeptId);
       departmentsQuery = departmentsQuery.eq('id', managerDeptId);
+      riskQuery = riskQuery.eq('department_id', managerDeptId);
     }
 
-    const [assetsRes, categoriesRes, departmentsRes, ticketsRes] =
+    const [assetsRes, categoriesRes, departmentsRes, ticketsRes, riskRes] =
       await Promise.all([
         assetsQuery,
         supabase
@@ -88,12 +95,14 @@ export default async function AnalyticsPage() {
           .select(
             'id, asset_id, status, estimated_cost, actual_cost, opened_at'
           ),
+        riskQuery,
       ]);
 
     assets = (assetsRes.data ?? []) as AnalyticsAssetRow[];
     categories = (categoriesRes.data ?? []) as AnalyticsCategoryRow[];
     departments = (departmentsRes.data ?? []) as AnalyticsDepartmentRow[];
     tickets = (ticketsRes.data ?? []) as AnalyticsTicketRow[];
+    riskScores = (riskRes.data ?? []) as AnalyticsRiskRow[];
   } else {
     // Manager with no department assigned: load categories only, keep assets/tickets empty
     const { data: catData } = await supabase
@@ -108,6 +117,7 @@ export default async function AnalyticsPage() {
     categories,
     departments,
     tickets,
+    riskScores,
     scopeLabel,
     isManagerScoped: isManager,
   });

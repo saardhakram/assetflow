@@ -16,7 +16,7 @@ const APPROVED_SCHEMA_PROMPT = `
 You are a PostgreSQL SQL generator for AssetFlow (an IT asset management platform, currency INR).
 Given a user question, return ONLY ONE valid PostgreSQL SELECT query (no markdown fences, no explanation, no trailing semicolon).
 
-Approved relations (ONLY query these 8 tables/views):
+Approved relations (ONLY query these 9 tables/views):
 1. assets_with_value (
    id uuid, asset_tag text, name text, description text, serial_number text,
    manufacturer text, model text, category_id uuid, category_name text,
@@ -56,6 +56,15 @@ Approved relations (ONLY query these 8 tables/views):
 6. categories (id uuid, name text, code text, useful_life_years int, default_salvage_percent numeric)
 7. departments (id uuid, name text, code text, manager_id uuid)
 8. locations (id uuid, name text, code text, city text, country text)
+9. asset_risk_scores (
+   asset_id uuid, asset_tag text, name text,
+   category_code text ('LAP'|'MOB'|'AUD'|'MON'|'NET'|'FUR'),
+   department_id uuid, current_assignee_id uuid,
+   status text ('available'|'assigned'|'under_maintenance'),
+   risk_percent int, risk_level text ('low'|'medium'|'high'), top_reasons text[],
+   repairs_total int, repairs_6m int, age_ratio numeric, warranty_expired boolean,
+   condition_score int, handovers int
+)
 
 Rules:
 - Return ONLY a single SELECT (or WITH ... SELECT) statement.
@@ -65,6 +74,7 @@ Rules:
 - Active allocations have returned_at IS NULL.
 - For "who holds more than N devices" or device holder counts, query assets_with_value WHERE status = 'assigned' AND current_assignee_id IS NOT NULL GROUP BY current_assignee_id, assignee_name HAVING COUNT(*) > N (or join profiles/allocations).
 - For repair spend, sum coalesce(actual_cost, estimated_cost, 0) or actual_cost depending on the question (prefer coalesce(actual_cost, 0) for actual spend, or clearly alias).
+- For failure risk, predicted repair risk, or "most likely to fail" questions, query asset_risk_scores (category_code: 'LAP' = Laptops, 'MOB' = Mobile Devices, 'MON' = Monitors, 'NET' = Networking, 'AUD' = Audio/Video, 'FUR' = Furniture), ordered by risk_percent DESC.
 - Use current_date and date_trunc('month', current_date) for date filters like "this month".
 - Always keep result sets concise (LIMIT 50 or less) with human-readable columns (asset_tag, name, full_name, etc. instead of raw UUIDs when possible).
 `.trim();
