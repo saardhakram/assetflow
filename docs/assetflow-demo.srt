@@ -1,0 +1,165 @@
+1
+00:00:04,050 --> 00:00:08,846
+Every company owns laptops,
+monitors, phones and furniture,
+
+2
+00:00:08,846 --> 00:00:12,260
+but most still track them in spreadsheets.
+
+3
+00:00:12,270 --> 00:00:16,759
+Nobody knows who has what,
+warranties expire unnoticed,
+
+4
+00:00:16,759 --> 00:00:20,315
+and the same devices break again and again.
+
+5
+00:00:20,315 --> 00:00:22,368
+Meet AssetFlow.
+
+6
+00:00:23,180 --> 00:00:27,305
+AssetFlow is a web app
+for four kinds of users:
+
+7
+00:00:27,305 --> 00:00:31,166
+admins, managers, technicians and employees.
+
+8
+00:00:31,176 --> 00:00:36,287
+Everyone signs in on the same page
+and lands on their own screens.
+
+9
+00:00:37,100 --> 00:00:41,794
+The admin dashboard shows the
+whole company at a glance:
+
+10
+00:00:41,794 --> 00:00:45,902
+assets, assignments,
+repairs and value in rupees.
+
+11
+00:00:45,912 --> 00:00:49,734
+You can also ask questions in plain English.
+
+12
+00:00:49,734 --> 00:00:56,326
+Our AI assistant turns them into secure
+database queries and answers instantly.
+
+13
+00:00:57,140 --> 00:01:00,811
+Registering a new laptop takes seconds.
+
+14
+00:01:00,821 --> 00:01:05,631
+AssetFlow saves it to our
+Supabase PostgreSQL database,
+
+15
+00:01:05,631 --> 00:01:10,590
+creates a tag and a QR code,
+and retrieves it instantly.
+
+16
+00:01:10,590 --> 00:01:15,432
+Here it is in the asset list,
+and in the database itself.
+
+17
+00:01:16,260 --> 00:01:19,167
+The admin assigns it to Priya.
+
+18
+00:01:19,177 --> 00:01:22,847
+It appears on her screen
+live, without refreshing,
+
+19
+00:01:22,847 --> 00:01:28,144
+and she confirms she received it,
+creating a digital proof of handover.
+
+20
+00:01:28,960 --> 00:01:34,592
+If something breaks, Priya just scans
+the QR sticker with her phone camera,
+
+21
+00:01:34,592 --> 00:01:38,723
+with no app needed, and
+reports the problem in one tap.
+
+22
+00:01:39,480 --> 00:01:43,375
+The technician sees the
+new ticket immediately,
+
+23
+00:01:43,375 --> 00:01:48,098
+assigns it to himself, fixes
+it and logs the repair cost.
+
+24
+00:01:48,108 --> 00:01:54,916
+The asset's status updates automatically,
+and every step is saved in its history.
+
+25
+00:01:55,730 --> 00:01:59,401
+AssetFlow also uses machine learning.
+
+26
+00:01:59,411 --> 00:02:05,181
+A logistic regression model predicts which
+assets are likely to fail in the next
+
+27
+00:02:05,181 --> 00:02:10,719
+ninety days, like this Dell laptop at
+fifty-eight percent, and explains why.
+
+28
+00:02:10,719 --> 00:02:15,824
+Analytics show value, repair
+spend and risk by category.
+
+29
+00:02:16,640 --> 00:02:24,271
+Managers see only their own department, and
+approve or reject their team's equipment requests.
+
+30
+00:02:25,040 --> 00:02:31,197
+We tested everything: one hundred and
+twenty-three test cases covering every user,
+
+31
+00:02:31,197 --> 00:02:37,053
+the database and authentication, plus
+automated end-to-end tests, all passing.
+
+32
+00:02:37,810 --> 00:02:43,165
+AssetFlow is built with Next.js,
+Supabase and Google Gemini,
+
+33
+00:02:43,165 --> 00:02:47,270
+deployed on Vercel, and open source on GitHub.
+
+34
+00:02:47,280 --> 00:02:51,799
+Simple to start, and smart
+enough to predict problems.
+
+35
+00:02:51,799 --> 00:02:53,457
+Thank you.
+
